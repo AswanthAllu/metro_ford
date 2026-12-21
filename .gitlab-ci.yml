@@ -1,0 +1,102 @@
+# CI/CD for an MSS Ford Forge training repo on MARS.
+#
+# Triggers:
+#   - Merge requests: validate and plan run, so reviewers see the Terraform plan before merging. Apply never runs here.
+#   - The main branch (a push or merge to main, or "Run pipeline" on main): validate and plan run, and apply is
+#     available as a manual job. Apply happens only on main.
+# Other branch pushes without an open merge request do not run pipelines.
+# Optional: set a masked GITLAB_BOT_TOKEN variable (api scope) to have the plan also posted as a merge request comment.
+#
+# Terraform validate/plan/apply for infra/ comes from the CloudOps CI/CD Catalog component
+# cloudops/devops/gcp-reusable-flows/terraform-plan-apply, pinned to an exact version. It signs in to Google Cloud
+# with GitLab OIDC -> Workload Identity Federation -> the repo's CI service account. There are no service account
+# keys anywhere.
+#
+# Project CI/CD variables (Settings -> CI/CD -> Variables), all supplied by CloudOps' onboarding of this repo:
+#   WIF_PROVIDER     projects/<seed project number>/locations/global/workloadIdentityPools/gitlab/providers/<provider>
+#   WIF_AUDIENCE     https://iam.googleapis.com/<WIF_PROVIDER>
+#   PLATFORM_CI_SA   the repo's CI service account email
+#   TF_VAR_project_id   the team's GCP project ID (read by infra/variables.tf)
+#   TF_STATE_BUCKET     the shared Terraform state bucket
+#   TF_STATE_PREFIX     this repo's prefix in that bucket, e.g. mss-ford-forge-000/terraform
+# None of these is a secret, but none is committed either: the same file works in every team repo.
+#
+# The instance runner has the tag marsrunners and does not run untagged jobs, so every job needs the tag.
+
+default:
+  tags: [marsrunners]
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - when: never
+
+# preflight runs in GitLab's built-in .pre stage, which always runs first and is not listed here.
+stages:
+  - validate
+  - plan
+  - apply
+
+variables:
+  TF_VERSION: "1.15.8"
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+include:
+  - component: $CI_SERVER_FQDN/cloudops/devops/gcp-reusable-flows/terraform-plan-apply@1.0.0
+    inputs:
+      name-prefix: "infra:"
+      tf-root: infra
+      tf-version: "${TF_VERSION}"
+      backend-bucket: "${TF_STATE_BUCKET}"
+      backend-prefix: "${TF_STATE_PREFIX}"
+
+# Fails early with a readable message when a variable is missing. Without it, a missing WIF variable shows up as an
+# opaque STS "invalid audience" error, and a missing state variable as Terraform asking for backend settings.
+preflight:
+  stage: .pre
+  image: alpine:3.22
+  script:
+    - |
+      missing=""
+      for v in WIF_PROVIDER WIF_AUDIENCE PLATFORM_CI_SA TF_VAR_project_id TF_STATE_BUCKET TF_STATE_PREFIX; do
+        if [ -z "$(printenv "$v" || true)" ]; then missing="$missing $v"; fi
+      done
+      if [ -n "$missing" ]; then
+        echo "Missing CI/CD variables:$missing"
+        echo "Set them in Settings -> CI/CD -> Variables (see the header of .gitlab-ci.yml and infra/README.md)."
+        exit 1
+      fi
+      echo "All required CI/CD variables are set."
+
+"infra:validate":
+  rules:
+    - changes:
+        - infra/**/*
+        - .gitlab-ci.yml
+
+"infra:plan":
+  resource_group: infra-dev
+  environment:
+    name: dev
+    action: prepare
+  rules:
+    - changes:
+        - infra/**/*
+        - .gitlab-ci.yml
+
+# A person reviews the plan job's output, then starts apply by hand. Apply uses the plan job's saved plan file. If an
+# apply fails part-way, re-run the pipeline for a fresh plan instead of retrying apply: the old plan is stale.
+"infra:apply":
+  resource_group: infra-dev
+  environment:
+    name: dev
+  rules:
+    # Apply is offered on main only, never on a merge request pipeline.
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - infra/**/*
+        - .gitlab-ci.yml
+      when: manual
+  allow_failure: false
