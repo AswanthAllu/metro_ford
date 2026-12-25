@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -40,6 +41,8 @@ class Customer(UUIDPrimaryKey, Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     email: Mapped[str | None] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(30))
+    address: Mapped[str | None] = mapped_column(Text)
 
 
 class VehicleModel(UUIDPrimaryKey, Base):
@@ -48,6 +51,10 @@ class VehicleModel(UUIDPrimaryKey, Base):
     model_name: Mapped[str] = mapped_column(String(100), nullable=False)
     variant: Mapped[str | None] = mapped_column(String(100))
     fuel_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    code: Mapped[str | None] = mapped_column(String(40), unique=True)
+    year_range: Mapped[str | None] = mapped_column(String(40))
+    body_style: Mapped[str | None] = mapped_column(String(60))
+    engine_options: Mapped[str | None] = mapped_column(String(120))
 
 
 class Vehicle(UUIDPrimaryKey, Base):
@@ -58,6 +65,8 @@ class Vehicle(UUIDPrimaryKey, Base):
     registration_number: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)
     manufacturing_year: Mapped[int | None] = mapped_column(SmallInteger)
     vin: Mapped[str | None] = mapped_column(String(50), unique=True)
+    color: Mapped[str | None] = mapped_column(String(40))
+    odometer_km: Mapped[int | None] = mapped_column(Integer)
 
 
 class User(UUIDPrimaryKey, Base):
@@ -73,6 +82,10 @@ class User(UUIDPrimaryKey, Base):
         String(30), unique=True, nullable=False,
         server_default=text("'EMP-' || nextval('users_display_code_seq')::text"),
     )
+    username: Mapped[str | None] = mapped_column(String(100), unique=True)
+    phone: Mapped[str | None] = mapped_column(String(30))
+    role_group: Mapped[str | None] = mapped_column(String(20))
+    bay_number: Mapped[str | None] = mapped_column(String(30))
 
 
 class ServiceType(UUIDPrimaryKey, Base):
@@ -93,6 +106,20 @@ class Booking(UUIDPrimaryKey, Base):
     booking_date: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     customer_concern: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(30), nullable=False)
+    duration_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)
+    source: Mapped[str] = mapped_column(String(30), nullable=False, server_default=text("'STAFF'"), default="STAFF")
+    booking_number: Mapped[str | None] = mapped_column(String(30), unique=True)
+
+
+class BookingAllocation(UUIDPrimaryKey, Base):
+    __tablename__ = "booking_allocations"
+    __table_args__ = (
+        UniqueConstraint("booking_id", "allocation_date", name="uq_booking_allocation_day"),
+    )
+
+    booking_id: Mapped[UUID] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), nullable=False)
+    allocation_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    service_category: Mapped[str] = mapped_column(String(20), nullable=False)
 
 
 class ServiceOrder(UUIDPrimaryKey, Base):
@@ -104,6 +131,21 @@ class ServiceOrder(UUIDPrimaryKey, Base):
     status: Mapped[str] = mapped_column(String(40), nullable=False)
     check_in_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    service_type: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'GENERAL'"), default="GENERAL")
+    initial_notes: Mapped[str | None] = mapped_column(Text)
+    repair_plan_status: Mapped[str] = mapped_column(String(30), nullable=False, server_default=text("'NOT_REQUIRED'"), default="NOT_REQUIRED")
+    work_summary: Mapped[str | None] = mapped_column(Text)
+
+
+class ServiceChecklist(UUIDPrimaryKey, Base):
+    __tablename__ = "service_checklists"
+
+    service_order_id: Mapped[UUID] = mapped_column(ForeignKey("service_orders.id", ondelete="CASCADE"), nullable=False)
+    item_key: Mapped[str] = mapped_column(String(60), nullable=False)
+    label: Mapped[str] = mapped_column(String(150), nullable=False)
+    is_required: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, server_default=text("'PENDING'"), default="PENDING")
+    na_reason: Mapped[str | None] = mapped_column(Text)
 
 
 class Inspection(UUIDPrimaryKey, Base):
@@ -115,6 +157,10 @@ class Inspection(UUIDPrimaryKey, Base):
     findings: Mapped[str | None] = mapped_column(Text)
     observations: Mapped[str | None] = mapped_column(Text)
     inspection_status: Mapped[str] = mapped_column(String(30), nullable=False)
+    repair_category_id: Mapped[str | None] = mapped_column(String(60))
+    estimated_days: Mapped[int | None] = mapped_column(Integer, default=1)
+    recommended_part_ids: Mapped[Any | None] = mapped_column(JSONB)
+    recorded_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class RepairProposal(UUIDPrimaryKey, Base):
@@ -129,6 +175,8 @@ class RepairProposal(UUIDPrimaryKey, Base):
     estimated_total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     manager_status: Mapped[str] = mapped_column(String(30), nullable=False)
     customer_status: Mapped[str] = mapped_column(String(30), nullable=False)
+    estimated_days: Mapped[int | None] = mapped_column(Integer, default=1)
+    notes: Mapped[str | None] = mapped_column(Text)
 
 
 class ServiceTask(UUIDPrimaryKey, Base):
@@ -145,6 +193,7 @@ class ServiceTask(UUIDPrimaryKey, Base):
     assigned_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     status: Mapped[str] = mapped_column(String(40), nullable=False)
     completion_notes: Mapped[str | None] = mapped_column(Text)
+    rejection_reason: Mapped[str | None] = mapped_column(Text)
     assigned_at: Mapped[datetime | None] = mapped_column(DateTime)
     started_at: Mapped[datetime | None] = mapped_column(DateTime)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
@@ -156,6 +205,7 @@ class Part(UUIDPrimaryKey, Base):
 
     part_number: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
+    category: Mapped[str | None] = mapped_column(String(60))
     compatible_models: Mapped[Any | None] = mapped_column(JSONB)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     reorder_level: Mapped[int | None] = mapped_column(Integer, server_default=text("5"))
@@ -167,6 +217,55 @@ class InventoryStock(UUIDPrimaryKey, Base):
     part_id: Mapped[UUID] = mapped_column(ForeignKey("parts.id"), unique=True, nullable=False)
     on_hand_qty: Mapped[int] = mapped_column(Integer, nullable=False)
     reserved_qty: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class StockMovement(UUIDPrimaryKey, Base):
+    __tablename__ = "stock_movements"
+
+    part_id: Mapped[UUID] = mapped_column(ForeignKey("parts.id"), nullable=False)
+    service_order_id: Mapped[UUID | None] = mapped_column(ForeignKey("service_orders.id"))
+    task_id: Mapped[UUID | None] = mapped_column(ForeignKey("service_tasks.id"))
+    transaction_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    action_type: Mapped[str | None] = mapped_column(String(30))
+    reason: Mapped[str | None] = mapped_column(Text)
+    actor_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    idempotency_key: Mapped[str | None] = mapped_column(String(100), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class PartsReservation(UUIDPrimaryKey, Base):
+    __tablename__ = "parts_reservations"
+
+    part_id: Mapped[UUID] = mapped_column(ForeignKey("parts.id"), nullable=False)
+    service_order_id: Mapped[UUID] = mapped_column(ForeignKey("service_orders.id"), nullable=False)
+    task_id: Mapped[UUID | None] = mapped_column(ForeignKey("service_tasks.id"))
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False)
+    reserved_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class StaffChatMessage(UUIDPrimaryKey, Base):
+    __tablename__ = "staff_chat_messages"
+
+    channel: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    sender_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    recipient_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    message_text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class UserInvitation(UUIDPrimaryKey, Base):
+    __tablename__ = "user_invitations"
+
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    full_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    role: Mapped[str] = mapped_column(String(30), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
 
 
 class Approval(UUIDPrimaryKey, Base):

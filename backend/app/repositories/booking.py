@@ -1,10 +1,10 @@
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.db.models import Booking, ServiceOrder, ServiceType
+from app.db.models import Booking, BookingAllocation, ServiceOrder, ServiceType
 
 
 class BookingRepository:
@@ -21,12 +21,47 @@ class BookingRepository:
         stmt = select(ServiceOrder.id).where(ServiceOrder.booking_id == booking_id)
         return self._session.scalar(stmt) is not None
 
+    def acquire_capacity_lock(self, target_date: date) -> None:
+        """Acquire a PostgreSQL transaction-scoped advisory lock for the given date."""
+        bind = self._session.get_bind()
+        if bind is not None and bind.dialect.name == "postgresql":
+            lock_key = int(target_date.strftime("%Y%m%d"))
+            self._session.execute(
+                text("SELECT pg_advisory_xact_lock(:key)"),
+                {"key": lock_key},
+            )
+
     def count_active_by_date_and_categories(
         self, target_date: date, categories: tuple[str, ...]
     ) -> int:
+        # Prefer BookingAllocation when rows exist for multi-day & single-day slots
+        mapped_categories = set()
+        for cat in categories:
+            if cat == "SERVICE":
+                mapped_categories.add("GENERAL")
+            elif cat == "REPAIR":
+                mapped_categories.add("REPAIR")
+            else:
+                mapped_categories.add(cat)
+
+        alloc_stmt = (
+            select(func.count(BookingAllocation.id))
+            .join(Booking, BookingAllocation.booking_id == Booking.id)
+            .where(
+                BookingAllocation.allocation_date == target_date,
+                Booking.status != "CANCELLED",
+                BookingAllocation.service_category.in_(tuple(mapped_categories)),
+            )
+        )
+        alloc_count = int(self._session.scalar(alloc_stmt) or 0)
+
+        # Also count legacy bookings that do not have BookingAllocation rows
         start_dt = datetime.combine(target_date, time.min)
         end_dt = datetime.combine(target_date, time.max)
-        stmt = (
+        subq = select(BookingAllocation.booking_id).where(
+            BookingAllocation.booking_id == Booking.id
+        )
+        legacy_stmt = (
             select(func.count(Booking.id))
             .join(ServiceType, Booking.service_type_id == ServiceType.id)
             .where(
@@ -34,9 +69,11 @@ class BookingRepository:
                 Booking.booking_date <= end_dt,
                 Booking.status != "CANCELLED",
                 ServiceType.category.in_(categories),
+                ~subq.exists(),
             )
         )
-        return int(self._session.scalar(stmt) or 0)
+        legacy_count = int(self._session.scalar(legacy_stmt) or 0)
+        return alloc_count + legacy_count
 
     def list_by_customer(self, customer_id: UUID) -> list[Booking]:
         stmt = (
@@ -44,6 +81,10 @@ class BookingRepository:
             .where(Booking.customer_id == customer_id)
             .order_by(Booking.booking_date.asc(), Booking.id.asc())
         )
+        return list(self._session.scalars(stmt).all())
+
+    def list_all(self) -> list[Booking]:
+        stmt = select(Booking).order_by(Booking.booking_date.asc(), Booking.id.asc())
         return list(self._session.scalars(stmt).all())
 
     def create(
@@ -55,6 +96,10 @@ class BookingRepository:
         booking_date: datetime,
         customer_concern: str | None,
         status: str = "CONFIRMED",
+        duration_days: int = 1,
+        source: str = "STAFF",
+        booking_number: str | None = None,
+        allocations: list[tuple[date, str]] | None = None,
     ) -> Booking:
         booking = Booking(
             customer_id=customer_id,
@@ -63,8 +108,23 @@ class BookingRepository:
             booking_date=booking_date,
             customer_concern=customer_concern,
             status=status,
+            duration_days=duration_days,
+            source=source,
+            booking_number=booking_number,
         )
         self._session.add(booking)
+        self._session.flush()
+
+        if allocations:
+            for alloc_date, alloc_cat in allocations:
+                self._session.add(
+                    BookingAllocation(
+                        booking_id=booking.id,
+                        allocation_date=alloc_date,
+                        service_category=alloc_cat,
+                    )
+                )
+
         self._session.commit()
         self._session.refresh(booking)
         return booking
@@ -75,8 +135,28 @@ class BookingRepository:
         self._session.refresh(booking)
         return booking
 
-    def update_booking_date(self, booking: Booking, booking_date: datetime) -> Booking:
+    def update_booking_date(
+        self,
+        booking: Booking,
+        booking_date: datetime,
+        allocations: list[tuple[date, str]] | None = None,
+    ) -> Booking:
         booking.booking_date = booking_date
+        if allocations is not None:
+            existing = self._session.scalars(
+                select(BookingAllocation).where(BookingAllocation.booking_id == booking.id)
+            ).all()
+            for row in existing:
+                self._session.delete(row)
+            self._session.flush()
+            for alloc_date, alloc_cat in allocations:
+                self._session.add(
+                    BookingAllocation(
+                        booking_id=booking.id,
+                        allocation_date=alloc_date,
+                        service_category=alloc_cat,
+                    )
+                )
         self._session.commit()
         self._session.refresh(booking)
         return booking

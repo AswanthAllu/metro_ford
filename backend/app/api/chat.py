@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -9,10 +9,12 @@ from sqlalchemy.orm import Session
 from app.agents.booking_agent import BookingAgent
 from app.api.customers import get_current_customer
 from app.config import Settings, get_settings
-from app.db.models import ChatMessage, ChatSession, Customer
+from app.core.permissions import AuthenticatedActor, require_permission
+from app.db.models import ChatMessage, ChatSession, Customer, StaffChatMessage, User
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
+staff_chat_router = APIRouter(prefix="/api/staff-chat", tags=["staff-chat"])
 
 
 class CreateSessionRequest(BaseModel):
@@ -158,3 +160,71 @@ def send_chat_message(
         )
         for m in (user_msg, ai_msg)
     ]
+
+
+class StaffChatCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    channel: str = Field(default="WORKSHOP_GENERAL", min_length=1, max_length=80)
+    recipient_user_id: UUID | None = None
+    message_text: str = Field(min_length=1, max_length=2000)
+
+
+@staff_chat_router.get("/messages")
+def list_staff_chat_messages(
+    channel: str = Query(default="WORKSHOP_GENERAL"),
+    _actor: AuthenticatedActor = Depends(require_permission("chat.staff")),
+    session: Session = Depends(get_session),
+) -> dict:
+    rows = session.execute(
+        select(StaffChatMessage, User)
+        .join(User, StaffChatMessage.sender_user_id == User.id)
+        .where(StaffChatMessage.channel == channel)
+        .order_by(StaffChatMessage.created_at.asc())
+    ).all()
+    return {
+        "data": [
+            {
+                "id": str(msg.id),
+                "channel": msg.channel,
+                "sender_user_id": str(msg.sender_user_id),
+                "sender_name": sender.name,
+                "sender_role": sender.role,
+                "recipient_user_id": str(msg.recipient_user_id) if msg.recipient_user_id else None,
+                "message_text": msg.message_text,
+                "created_at": msg.created_at.isoformat(),
+            }
+            for msg, sender in rows
+        ]
+    }
+
+
+@staff_chat_router.post("/messages", status_code=status.HTTP_201_CREATED)
+def post_staff_chat_message(
+    payload: StaffChatCreateRequest,
+    actor: AuthenticatedActor = Depends(require_permission("chat.staff")),
+    session: Session = Depends(get_session),
+) -> dict:
+    now = datetime.now(UTC).replace(tzinfo=None)
+    msg = StaffChatMessage(
+        channel=payload.channel.strip(),
+        sender_user_id=actor.id,
+        recipient_user_id=payload.recipient_user_id,
+        message_text=payload.message_text.strip(),
+        created_at=now,
+    )
+    session.add(msg)
+    session.commit()
+    session.refresh(msg)
+    return {
+        "data": {
+            "id": str(msg.id),
+            "channel": msg.channel,
+            "sender_user_id": str(msg.sender_user_id),
+            "sender_name": actor.full_name,
+            "sender_role": actor.role,
+            "recipient_user_id": str(msg.recipient_user_id) if msg.recipient_user_id else None,
+            "message_text": msg.message_text,
+            "created_at": msg.created_at.isoformat(),
+        }
+    }

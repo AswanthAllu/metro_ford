@@ -1,4 +1,5 @@
 import { DealerDatabase, RepairCategory } from '../types/dealer';
+import { apiRequest } from './apiClient';
 
 const DEFAULT_REPAIR_CATEGORIES: RepairCategory[] = [
   { id: 'engine_mechanical', name: 'Engine & Mechanical', description: 'Powertrain, belts, mounts, and mechanical diagnostics' },
@@ -8,100 +9,110 @@ const DEFAULT_REPAIR_CATEGORIES: RepairCategory[] = [
   { id: 'suspension_steering', name: 'Suspension & Steering', description: 'Struts, control arms, alignment, and steering rack' },
 ];
 
-export interface BackendNotification {
+export interface BackendServiceType {
   id: string;
-  type: string;
-  title: string;
-  message: string;
-  is_read: number;
+  name: string;
+  category: 'SERVICE' | 'REPAIR' | 'BOTH';
+  estimated_duration?: number;
+  base_price?: number;
+}
+
+export interface BackendStaffChatMessage {
+  id: string;
+  channel: string;
+  sender_user_id: string;
+  sender_name: string;
+  sender_role: string;
+  message_text: string;
   created_at: string;
 }
 
-export async function fetchDealerWorkspace(branchId?: string): Promise<{
+export async function fetchDealerWorkspace(): Promise<{
   db: DealerDatabase;
-  notifications: BackendNotification[];
+  serviceTypes: BackendServiceType[];
+  staffChatMessages: BackendStaffChatMessage[];
 } | null> {
-  const url = branchId ? `/api/dealer/workspace?branchId=${encodeURIComponent(branchId)}` : '/api/dealer/workspace';
-  const res = await fetch(url, { credentials: 'include' });
-  if (!res.ok) return null;
-  const json = await res.json();
-  const d = json.data;
+  const res = await apiRequest<Record<string, unknown>>('/api/dealer/workspace');
+  if (!res.ok || !res.data) return null;
+  const d = res.data as Record<string, unknown[]>;
 
   const inspectionsBySr = new Map<string, Record<string, unknown>>();
-  for (const insp of d.inspections ?? []) {
+  for (const insp of (d.inspections ?? []) as Record<string, unknown>[]) {
     inspectionsBySr.set(String(insp.service_record_id), insp);
   }
 
   const db: DealerDatabase = {
-    vehicleModels: (d.vehicleModels ?? []).map((m: Record<string, unknown>) => ({
+    vehicleModels: ((d.vehicleModels ?? []) as Record<string, unknown>[]).map((m) => ({
       id: String(m.id),
       name: String(m.name),
-      yearRange: String(m.year_range),
-      bodyStyle: String(m.body_style),
-      engineOptions: String(m.engine_options),
+      yearRange: String(m.year_range ?? '2021–2026'),
+      bodyStyle: String(m.body_style ?? 'Ford'),
+      engineOptions: String(m.engine_options ?? ''),
     })),
     repairCategories: DEFAULT_REPAIR_CATEGORIES,
-    customers: (d.customers ?? []).map((c: Record<string, unknown>) => ({
+    customers: ((d.customers ?? []) as Record<string, unknown>[]).map((c) => ({
       id: String(c.id),
       fullName: String(c.full_name),
-      phone: String(c.phone),
+      phone: String(c.phone ?? ''),
       email: String(c.email ?? ''),
       address: String(c.address ?? ''),
-      createdAt: String(c.created_at),
+      createdAt: String(c.created_at ?? ''),
     })),
-    vehicles: (d.vehicles ?? []).map((v: Record<string, unknown>) => ({
+    vehicles: ((d.vehicles ?? []) as Record<string, unknown>[]).map((v) => ({
       id: String(v.id),
       customerId: String(v.customer_id),
       modelId: String(v.model_id),
       registrationNumber: String(v.registration_number),
-      vin: String(v.vin),
-      year: Number(v.year),
-      color: String(v.color),
-      odometerKm: Number(v.odometer_km),
-      createdAt: String(v.created_at),
+      vin: String(v.vin ?? ''),
+      year: Number(v.year ?? 2024),
+      color: String(v.color ?? 'Oxford White'),
+      odometerKm: Number(v.odometer_km ?? 0),
+      createdAt: String(v.created_at ?? ''),
     })),
-    technicians: (d.technicians ?? []).map((t: Record<string, unknown>) => ({
+    technicians: ((d.technicians ?? []) as Record<string, unknown>[]).map((t) => ({
       id: String(t.id),
       name: String(t.name),
-      roleGroup: 'REPAIR',
-      skillCategories: JSON.parse(String(t.skills_json || '[]')),
+      roleGroup: String(t.role_group) === 'REPAIR' ? 'REPAIR' : 'GENERAL',
+      skillCategories: Array.isArray(t.skills)
+        ? (t.skills as DealerDatabase['technicians'][number]['skillCategories'])
+        : [],
       active: t.status === 'ACTIVE',
       bayNumber: String(t.bay_number ?? 'Bay 01'),
     })),
-    parts: (d.parts ?? []).map((p: Record<string, unknown>) => ({
+    parts: ((d.parts ?? []) as Record<string, unknown>[]).map((p) => ({
       id: String(p.id),
       partNumber: String(p.part_number),
       name: String(p.name),
-      category: String(p.category) as DealerDatabase['parts'][number]['category'],
-      compatibleModelIds: JSON.parse(String(p.compatible_model_ids_json || '[]')),
+      category: String(p.category ?? 'engine_mechanical') as DealerDatabase['parts'][number]['category'],
+      compatibleModelIds: Array.isArray(p.compatible_models)
+        ? (p.compatible_models as string[])
+        : [],
       quantityAvailable: Number(p.quantity_available ?? 0),
       reorderThreshold: Number(p.reorder_threshold ?? 5),
       unitPrice: Number(p.unit_price ?? 0),
     })),
-    bookings: (d.bookings ?? []).map((b: Record<string, unknown>) => ({
+    bookings: ((d.bookings ?? []) as Record<string, unknown>[]).map((b) => ({
       id: String(b.id),
       bookingNumber: String(b.booking_number),
       customerId: String(b.customer_id),
       vehicleId: String(b.vehicle_id),
-      serviceType: b.service_type as 'GENERAL' | 'REPAIR',
-      requestedServiceSummary: String(b.requested_service_summary),
+      serviceType: b.service_type === 'REPAIR' ? 'REPAIR' : 'GENERAL',
+      requestedServiceSummary: String(b.requested_service_summary ?? ''),
       source: b.source === 'AI_ASSISTANT' ? 'AI_ASSISTANT' : 'STAFF',
       status: String(b.status) as DealerDatabase['bookings'][number]['status'],
       startDate: String(b.start_date),
-      durationDays: Number(b.duration_days),
-      createdAt: String(b.created_at),
-      updatedAt: String(b.updated_at),
+      durationDays: Number(b.duration_days ?? 1),
+      createdAt: String(b.created_at ?? ''),
+      updatedAt: String(b.updated_at ?? ''),
     })),
-    bookingAllocations: [],
-    warranties: (d.warranties ?? []).map((w: Record<string, unknown>) => ({
-      id: String(w.id),
-      vehicleId: String(w.vehicle_id),
-      coverageType: String(w.coverage_type),
-      startDate: String(w.start_date),
-      endDate: String(w.end_date),
-      notes: String(w.notes ?? ''),
+    bookingAllocations: ((d.bookingAllocations ?? []) as Record<string, unknown>[]).map((a) => ({
+      id: String(a.id),
+      bookingId: String(a.booking_id),
+      date: String(a.date),
+      slotType: a.service_type === 'REPAIR' ? 'REPAIR' : 'GENERAL',
     })),
-    serviceRecords: (d.serviceRecords ?? []).map((sr: Record<string, unknown>) => {
+    warranties: [],
+    serviceRecords: ((d.serviceRecords ?? []) as Record<string, unknown>[]).map((sr) => {
       const insp = inspectionsBySr.get(String(sr.id));
       return {
         id: String(sr.id),
@@ -109,11 +120,11 @@ export async function fetchDealerWorkspace(branchId?: string): Promise<{
         customerId: String(sr.customer_id),
         vehicleId: String(sr.vehicle_id),
         checkInAt: String(sr.checked_in_at),
-        odometerKm: Number(sr.odometer_at_check_in),
-        reportedConcern: String(sr.reported_concern),
+        odometerKm: Number(sr.odometer_at_check_in ?? 0),
+        reportedConcern: String(sr.reported_concern ?? ''),
         initialNotes: String(sr.initial_notes ?? ''),
         status: String(sr.status) as 'CHECKED_IN' | 'IN_PROGRESS' | 'COMPLETED',
-        repairPlanStatus: String(sr.repair_plan_status) as DealerDatabase['serviceRecords'][number]['repairPlanStatus'],
+        repairPlanStatus: String(sr.repair_plan_status ?? 'NOT_REQUIRED') as DealerDatabase['serviceRecords'][number]['repairPlanStatus'],
         isServicePlus: false,
         proposedPartIds: [],
         workSummary: sr.work_summary ? String(sr.work_summary) : undefined,
@@ -122,46 +133,50 @@ export async function fetchDealerWorkspace(branchId?: string): Promise<{
           ? {
               id: String(insp.id),
               serviceRecordId: String(sr.id),
-              issueDescription: String(insp.issue_description),
-              inspectionNotes: String(insp.inspection_notes),
-              repairCategoryId: String(insp.repair_category_id) as DealerDatabase['repairCategories'][number]['id'],
-              estimatedDays: Number(insp.estimated_days),
-              recommendedPartIds: JSON.parse(String(insp.recommended_part_ids_json || '[]')),
-              recordedBy: String(insp.recorded_by_user_id ?? 'Technician'),
-              recordedAt: String(insp.recorded_at),
+              issueDescription: String(insp.findings ?? ''),
+              inspectionNotes: String(insp.observations ?? ''),
+              repairCategoryId: String(insp.repair_category_id ?? 'engine_mechanical') as DealerDatabase['repairCategories'][number]['id'],
+              estimatedDays: Number(insp.estimated_days ?? 1),
+              recommendedPartIds: Array.isArray(insp.recommended_part_ids)
+                ? (insp.recommended_part_ids as string[])
+                : [],
+              recordedBy: String(insp.technician_user_id ?? 'Technician'),
+              recordedAt: String(insp.recorded_at ?? ''),
             }
           : undefined,
       };
     }),
-    serviceTasks: (d.repairTasks ?? []).map((t: Record<string, unknown>) => ({
+    serviceTasks: ((d.serviceTasks ?? []) as Record<string, unknown>[]).map((t) => ({
       id: String(t.id),
       taskCode: t.task_code ? String(t.task_code) : undefined,
       serviceRecordId: String(t.service_record_id),
-      technicianId: String(t.technician_user_id),
+      technicianId: String(t.technician_id ?? ''),
       title: String(t.title),
-      skillRequired: String(t.category) as DealerDatabase['serviceTasks'][number]['skillRequired'],
+      skillRequired: String(t.category ?? 'general_service') as DealerDatabase['serviceTasks'][number]['skillRequired'],
       status: String(t.status) as DealerDatabase['serviceTasks'][number]['status'],
-      workNotes: String(t.work_notes ?? ''),
+      workNotes: String(t.notes ?? ''),
       rejectionReason: t.rejection_reason ? String(t.rejection_reason) : undefined,
-      assignedAt: String(t.assigned_at),
-      startedAt: t.started_at ? String(t.started_at) : undefined,
+      assignedAt: String(t.assigned_at ?? ''),
       completedAt: t.completed_at ? String(t.completed_at) : undefined,
     })),
     serviceParts: [],
-    stockMovements: (d.stockMovements ?? []).map((m: Record<string, unknown>) => ({
+    stockMovements: ((d.stockMovements ?? []) as Record<string, unknown>[]).map((m) => ({
       id: String(m.id),
       partId: String(m.part_id),
-      movementType: String(m.movement_type) as DealerDatabase['stockMovements'][number]['movementType'],
-      quantityDelta: Number(m.quantity_delta),
+      movementType: String(m.type ?? 'ADJUSTMENT') as DealerDatabase['stockMovements'][number]['movementType'],
+      quantityDelta: Number(m.quantity_delta ?? 0),
       balanceAfter: 0,
-      referenceId: m.service_record_id ? String(m.service_record_id) : undefined,
-      reason: String(m.reason),
-      actorRole: String(m.actor_user_id ?? 'STAFF'),
-      createdAt: String(m.created_at),
+      reason: String(m.reason ?? ''),
+      actorRole: 'STAFF',
+      createdAt: String(m.created_at ?? ''),
     })),
     chatSessions: [],
     chatMessages: [],
   };
 
-  return { db, notifications: d.notifications ?? [] };
+  return {
+    db,
+    serviceTypes: ((d.serviceTypes ?? []) as unknown) as BackendServiceType[],
+    staffChatMessages: ((d.staffChatMessages ?? []) as unknown) as BackendStaffChatMessage[],
+  };
 }

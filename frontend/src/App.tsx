@@ -58,7 +58,9 @@ import { AssistantView } from './components/AssistantView';
 import { AdminPortalView } from './components/AdminPortalView';
 import { LoginPage } from './components/LoginPage';
 import { ProtectedRoute, useAuth } from './context/AuthContext';
-import { fetchDealerWorkspace } from './services/workspaceSync';
+import { apiRequest } from './services/apiClient';
+import { BackendServiceType, fetchDealerWorkspace } from './services/workspaceSync';
+import { createSeedDatabase } from './data/seedData';
 import { Modal } from './components/ui/Modal';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 
@@ -79,7 +81,8 @@ const NAV_ITEMS: Array<{
 
 export default function App() {
   const { user, loading: authLoading, logout, hasAnyPermission } = useAuth();
-  const [db, setDb] = useState<DealerDatabase>(() => loadDatabase());
+  const [db, setDb] = useState<DealerDatabase>(() => createSeedDatabase());
+  const [serviceTypes, setServiceTypes] = useState<BackendServiceType[]>([]);
   const rawRoleCode = user?.roles[0]?.code ?? 'SERVICE_DESK';
   const role: UserRole = (['ADMIN', 'SERVICE_DESK', 'SERVICE_MANAGER', 'INVENTORY_MANAGER', 'TECHNICIAN', 'CUSTOMER'].includes(rawRoleCode)
     ? rawRoleCode
@@ -89,7 +92,7 @@ export default function App() {
 
   const [selectedTechnicianId, setSelectedTechnicianId] = useState<string>('');
   const [selectedServiceRecordId, setSelectedServiceRecordId] = useState<string | null>(null);
-  const [activeChatSessionId, setActiveChatSessionId] = useState<string>(() => loadDatabase().chatSessions[0]?.id ?? '');
+  const [activeChatSessionId, setActiveChatSessionId] = useState<string>('');
 
   // Shared modal triggers
   const [newBookingOpen, setNewBookingOpen] = useState(false);
@@ -107,21 +110,21 @@ export default function App() {
   // Lightweight inline toast
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
 
-  useEffect(() => {
-    saveDatabase(db);
-  }, [db]);
+  const syncWorkspace = async () => {
+    const ws = await fetchDealerWorkspace();
+    if (ws?.db) {
+      setServiceTypes(ws.serviceTypes);
+      setDb((prev) => ({
+        ...ws.db,
+        chatSessions: prev.chatSessions,
+        chatMessages: prev.chatMessages,
+      }));
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
-    void fetchDealerWorkspace().then((ws) => {
-      if (ws?.db && ws.db.customers.length > 0) {
-        setDb((prev) => ({
-          ...ws.db,
-          chatSessions: prev.chatSessions,
-          chatMessages: prev.chatMessages,
-        }));
-      }
-    });
+    void syncWorkspace();
   }, [user?.id, user?.branchId]);
 
   useEffect(() => {
@@ -147,8 +150,10 @@ export default function App() {
   const handleCheckInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!checkInBookingId) return;
+    const bookingId = checkInBookingId;
+    const bk = db.bookings.find((b) => b.id === bookingId);
     const res = checkInBooking(db, {
-      bookingId: checkInBookingId,
+      bookingId,
       odometerKm: checkInOdo,
       reportedConcern: checkInConcern,
       initialNotes: checkInNotes,
@@ -161,7 +166,23 @@ export default function App() {
     setCheckInBookingId(null);
     setSelectedServiceRecordId(res.data.serviceRecord.id);
     setSection('workshop');
-    showToast('Vehicle checked in. Service record created.');
+    void apiRequest('/api/workshop/services/check-in', {
+      method: 'POST',
+      body: JSON.stringify({
+        booking_id: bookingId,
+        service_type: bk?.serviceType ?? 'GENERAL',
+        odometer: checkInOdo,
+        concern: checkInConcern,
+        initial_notes: checkInNotes,
+      }),
+    }).then((apiRes) => {
+      if (!apiRes.ok) {
+        showToast(apiRes.error ?? 'Backend check-in failed.', 'error');
+      } else {
+        showToast('Vehicle checked in and saved to database.');
+      }
+      void syncWorkspace();
+    });
   };
 
   const handleCreateBooking = (input: {
@@ -178,7 +199,32 @@ export default function App() {
       return { ok: false, error: res.error, suggestedStartDate: res.suggestedStartDate };
     }
     setDb(res.data.db);
-    showToast(`Booking ${res.data.booking.bookingNumber} confirmed.`);
+    const matchedType = serviceTypes.find((st) =>
+      input.serviceType === 'GENERAL' ? st.category === 'SERVICE' : st.category === 'REPAIR',
+    );
+    if (matchedType) {
+      void apiRequest('/api/bookings', {
+        method: 'POST',
+        body: JSON.stringify({
+          customer_id: input.customerId,
+          vehicle_id: input.vehicleId,
+          service_type_id: matchedType.id,
+          booking_date: `${input.startDate}T10:00:00`,
+          customer_concern: input.requestedServiceSummary,
+          duration_days: input.durationDays,
+          source: input.source,
+        }),
+      }).then((apiRes) => {
+        if (!apiRes.ok) {
+          showToast(apiRes.error ?? 'Backend booking failed.', 'error');
+        } else {
+          showToast(`Booking ${res.data!.booking.bookingNumber} saved to database.`);
+        }
+        void syncWorkspace();
+      });
+    } else {
+      showToast(`Booking ${res.data.booking.bookingNumber} confirmed.`);
+    }
     return { ok: true };
   };
 
@@ -189,6 +235,12 @@ export default function App() {
       return;
     }
     setDb(res.data.db);
+    if (nextStatus === 'CANCELLED') {
+      void apiRequest(`/api/bookings/${bookingId}/cancel`, { method: 'POST' }).then((apiRes) => {
+        if (!apiRes.ok) showToast(apiRes.error ?? 'Failed to cancel booking.', 'error');
+        void syncWorkspace();
+      });
+    }
     showToast(`Booking ${res.data.booking.bookingNumber} updated to ${nextStatus.replace('_', ' ')}.`);
   };
 
@@ -196,7 +248,17 @@ export default function App() {
     const res = createCustomer(db, input);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
-    showToast(`Customer ${res.data.customer.fullName} registered.`);
+    void apiRequest('/api/dealer/customers', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }).then((apiRes) => {
+      if (!apiRes.ok) {
+        showToast(apiRes.error ?? 'Failed to save customer to backend.', 'error');
+      } else {
+        showToast(`Customer ${res.data!.customer.fullName} saved.`);
+      }
+      void syncWorkspace();
+    });
     return { ok: true, customerId: res.data.customer.id };
   };
 
@@ -212,7 +274,17 @@ export default function App() {
     const res = createVehicle(db, input);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
-    showToast(`Vehicle ${res.data.vehicle.registrationNumber} registered.`);
+    void apiRequest('/api/dealer/vehicles', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }).then((apiRes) => {
+      if (!apiRes.ok) {
+        showToast(apiRes.error ?? 'Failed to save vehicle to backend.', 'error');
+      } else {
+        showToast(`Vehicle ${res.data!.vehicle.registrationNumber} saved.`);
+      }
+      void syncWorkspace();
+    });
     return { ok: true, vehicleId: res.data.vehicle.id };
   };
 
@@ -228,7 +300,20 @@ export default function App() {
     const res = recordInspection(db, input);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
-    showToast('Inspection saved and submitted for Service Manager approval.');
+    void apiRequest(`/api/workshop/services/${input.serviceRecordId}/inspections`, {
+      method: 'POST',
+      body: JSON.stringify({
+        physicalFindings: input.issueDescription,
+        diagnosticObservations: input.inspectionNotes,
+        repairCategoryId: input.repairCategoryId,
+        estimatedDays: input.estimatedDays,
+        recommendedPartIds: input.recommendedPartIds,
+      }),
+    }).then((apiRes) => {
+      if (!apiRes.ok) showToast(apiRes.error ?? 'Failed to save inspection.', 'error');
+      else showToast('Inspection saved and submitted for Service Manager approval.');
+      void syncWorkspace();
+    });
     return { ok: true };
   };
 
@@ -242,11 +327,20 @@ export default function App() {
     const res = reviewRepairPlan(db, input);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
-    showToast(
-      input.decision === 'APPROVE'
-        ? 'Repair plan approved and slot allocation updated.'
-        : 'Repair plan rejected.',
-    );
+    void apiRequest(`/api/workshop/services/${input.serviceRecordId}/repair-plan/review`, {
+      method: 'POST',
+      body: JSON.stringify({ decision: input.decision, customer_approved: true }),
+    }).then((apiRes) => {
+      if (!apiRes.ok) showToast(apiRes.error ?? 'Failed to review repair plan.', 'error');
+      else {
+        showToast(
+          input.decision === 'APPROVE'
+            ? 'Repair plan approved and slot allocation updated.'
+            : 'Repair plan rejected.',
+        );
+      }
+      void syncWorkspace();
+    });
     return { ok: true };
   };
 
@@ -255,7 +349,18 @@ export default function App() {
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
     const tech = res.data.db.technicians.find((t) => t.id === res.data!.task.technicianId);
-    showToast(`Task assigned to ${tech?.name ?? 'technician'}.`);
+    void apiRequest(`/api/workshop/services/${input.serviceRecordId}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({
+        technician_user_id: res.data.task.technicianId,
+        title: res.data.task.title,
+        required_skill: res.data.task.skillRequired,
+      }),
+    }).then((apiRes) => {
+      if (!apiRes.ok) showToast(apiRes.error ?? 'Failed to assign task.', 'error');
+      else showToast(`Task assigned to ${tech?.name ?? 'technician'}.`);
+      void syncWorkspace();
+    });
     return { ok: true };
   };
 
@@ -263,13 +368,14 @@ export default function App() {
     const res = updateTaskExecution(db, input);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
-    showToast(
-      input.status === 'COMPLETED'
-        ? 'Task marked completed.'
-        : input.status === 'IN_PROGRESS'
-          ? 'Task started.'
-          : 'Work notes saved.',
-    );
+    void apiRequest(`/api/workshop/tasks/${input.taskId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: input.status, work_notes: input.workNotes }),
+    }).then((apiRes) => {
+      if (!apiRes.ok) showToast(apiRes.error ?? 'Failed to update task.', 'error');
+      else showToast('Task updated.');
+      void syncWorkspace();
+    });
     return { ok: true };
   };
 
@@ -283,11 +389,25 @@ export default function App() {
     const res = recordTaskPartUsage(db, input);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
-    showToast(
-      input.actionType === 'REPLACED'
-        ? 'Part logged as REPLACED. Stock deducted and movement recorded.'
-        : 'Part logged as REPAIRED. No stock deducted.',
-    );
+    void apiRequest(`/api/workshop/tasks/${input.taskId}/parts-consume`, {
+      method: 'POST',
+      body: JSON.stringify({
+        part_id: input.partId,
+        quantity: input.quantity,
+        action_type: input.actionType,
+        idempotency_key: `ui-${input.taskId}-${input.partId}-${Date.now()}`,
+      }),
+    }).then((apiRes) => {
+      if (!apiRes.ok) showToast(apiRes.error ?? 'Failed to record parts usage.', 'error');
+      else {
+        showToast(
+          input.actionType === 'REPLACED'
+            ? 'Part logged as REPLACED. Stock deducted and movement recorded.'
+            : 'Part logged as REPAIRED. No stock deducted.',
+        );
+      }
+      void syncWorkspace();
+    });
     return { ok: true };
   };
 
@@ -295,7 +415,14 @@ export default function App() {
     const res = completeServiceRecord(db, serviceRecordId, workSummary);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
-    showToast('Service completed and added to vehicle history.');
+    void apiRequest(`/api/workshop/services/${serviceRecordId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify({ work_summary: workSummary }),
+    }).then((apiRes) => {
+      if (!apiRes.ok) showToast(apiRes.error ?? 'Failed to complete service.', 'error');
+      else showToast('Service completed and added to vehicle history.');
+      void syncWorkspace();
+    });
     return { ok: true };
   };
 
@@ -312,7 +439,22 @@ export default function App() {
     const res = createPart(db, input);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
-    showToast(`Part ${res.data.part.partNumber} added to catalogue.`);
+    void apiRequest('/api/inventory/parts', {
+      method: 'POST',
+      body: JSON.stringify({
+        part_number: input.partNumber,
+        name: input.name,
+        category: input.category,
+        compatible_models: input.compatibleModelIds,
+        on_hand_qty: input.quantityAvailable,
+        reorder_level: input.reorderThreshold,
+        unit_price: input.unitPrice,
+      }),
+    }).then((apiRes) => {
+      if (!apiRes.ok) showToast(apiRes.error ?? 'Failed to add part.', 'error');
+      else showToast(`Part ${res.data!.part.partNumber} added to catalogue.`);
+      void syncWorkspace();
+    });
     return { ok: true };
   };
 
@@ -326,7 +468,14 @@ export default function App() {
     const res = adjustPartStock(db, input);
     if (!res.ok || !res.data) return { ok: false, error: res.error };
     setDb(res.data.db);
-    showToast('Stock updated and movement logged.');
+    void apiRequest(`/api/inventory/parts/${input.partId}/stock`, {
+      method: 'PATCH',
+      body: JSON.stringify({ quantity_delta: input.quantityDelta, reason: input.reason }),
+    }).then((apiRes) => {
+      if (!apiRes.ok) showToast(apiRes.error ?? 'Failed to adjust stock.', 'error');
+      else showToast('Stock updated and movement logged.');
+      void syncWorkspace();
+    });
     return { ok: true };
   };
 

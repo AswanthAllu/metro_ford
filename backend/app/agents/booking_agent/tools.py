@@ -29,11 +29,8 @@ class BookingAgentTools:
             self._vehicle_repo,
             gs_capacity=settings.general_service_daily_capacity,
             repair_capacity=settings.repair_daily_capacity,
+            booking_window_days=settings.booking_window_days,
         )
-
-    # ------------------------------------------------------------------
-    # CUSTOMER AND VEHICLE
-    # ------------------------------------------------------------------
 
     def get_authenticated_customer(self, customer_id: str) -> dict[str, Any] | None:
         customer = self._customer_repo.get_by_id(UUID(customer_id))
@@ -86,10 +83,6 @@ class BookingAgentTools:
             "registration_number": vehicle.registration_number,
             "manufacturing_year": vehicle.manufacturing_year,
         }
-
-    # ------------------------------------------------------------------
-    # BOOKING
-    # ------------------------------------------------------------------
 
     def get_service_categories(self) -> list[dict[str, Any]]:
         rows = self._session.scalars(select(ServiceType)).all()
@@ -149,6 +142,7 @@ class BookingAgentTools:
             service_type_id=UUID(service_type_id),
             booking_date=datetime.fromisoformat(booking_date),
             customer_concern=customer_concern,
+            source="AI_ASSISTANT",
         )
         return {
             "id": str(booking.id),
@@ -183,10 +177,6 @@ class BookingAgentTools:
             "customer_concern": booking.customer_concern,
             "status": booking.status,
         }
-
-    # ------------------------------------------------------------------
-    # SERVICE HISTORY
-    # ------------------------------------------------------------------
 
     def get_vehicle_service_history(self, customer_id: str) -> list[dict[str, Any]]:
         stmt = (

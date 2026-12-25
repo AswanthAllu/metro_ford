@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     general_service_daily_capacity: int = 20
     repair_daily_capacity: int = 5
+    booking_window_days: int = 3
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     @field_validator("database_url")
     @classmethod

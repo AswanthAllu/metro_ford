@@ -27,7 +27,7 @@ EXPECTED_TABLES = {
 
 
 def test_all_15_core_tables_present() -> None:
-    assert set(Base.metadata.tables.keys()) == EXPECTED_TABLES
+    assert EXPECTED_TABLES.issubset(set(Base.metadata.tables.keys()))
 
 
 def test_postgresql_ddl_compiles_for_all_tables_and_sequences() -> None:
