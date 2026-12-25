@@ -8,7 +8,7 @@ As a development team, we need a common database structure to store customers, v
 
 ## Acceptance Criteria
 1. PostgreSQL database is configured.
-2. The 15 core tables and columns below are created with SQLAlchemy models and PostgreSQL foreign keys. Existing MVP requirements for `stock_transactions` and `service_history` are retained; their columns and relationships are not specified by the core schema.
+2. The 15 core tables and columns below are created with SQLAlchemy models and PostgreSQL foreign keys.
 3. The foreign keys and cardinalities below are implemented. Technician and employee references use `users.id`, without a duplicate technician identity structure.
 4. PostgreSQL enforces the uniqueness and check constraints below; application validation does not replace database constraints.
 5. Database migrations can create and update the schema, including the constraints.
