@@ -14,7 +14,7 @@
 
 ## Ticket Progress Summary
 - **Status Legend:** `TODO` | `IN_PROGRESS` | `COMPLETED`
-- **Total Tickets:** 43 (`TODO`: 42 | `IN_PROGRESS`: 0 | `COMPLETED`: 1)
+- **Total Tickets:** 43 (`TODO`: 37 | `IN_PROGRESS`: 0 | `COMPLETED`: 6)
 
 ---
 
@@ -66,17 +66,17 @@ flowchart LR
 | P0-01 | [wave0/P0-01-database-design-setup](wave0/P0-01-database-design-setup/item.md) | Database design and setup | `COMPLETED` | None | All / Dev 1 |
 | P0-02 | [wave4/P0-02-backend-application-setup](wave4/P0-02-backend-application-setup/item.md) | Backend application setup (FastAPI) | `TODO` | `P0-01` | Dev 1 |
 | P0-03 | [wave4/P0-03-staff-auth-rbac](wave4/P0-03-staff-auth-rbac/item.md) | Staff authentication and role-based access | `TODO` | `P0-01`, `P0-02` | Dev 1 |
-| P0-04 | [wave1/P0-04-customer-registration-access](wave1/P0-04-customer-registration-access/item.md) | Customer registration and access | `TODO` | `P0-01`, `P0-02`, `P0-05` | Dev 1 |
-| P0-05 | [wave1/P0-05-customer-registration-authentication](wave1/P0-05-customer-registration-authentication/item.md) | Customer registration and authentication | `TODO` | `P0-01`, `P0-02`, `P0-03` | Dev 1 |
+| P0-04 | [wave1/P0-04-customer-registration-access](wave1/P0-04-customer-registration-access/item.md) | Customer registration and access | `COMPLETED` | `P0-01`, `P0-02`, `P0-05` | Dev 1 |
+| P0-05 | [wave1/P0-05-customer-registration-authentication](wave1/P0-05-customer-registration-authentication/item.md) | Customer registration and authentication | `COMPLETED` | `P0-01`, `P0-02`, `P0-03` | Dev 1 |
 | P0-06 | [wave4/P0-06-admin-staff-management](wave4/P0-06-admin-staff-management/item.md) | Admin and staff management | `TODO` | `P0-01`, `P0-02`, `P0-03`, `P0-05` | Dev 1 |
 
 ### Phase 1 – Customer, Vehicle and Booking Management
 | ID | Folder | Title | Status | Depends On | Owner |
 |---|---|---|---|---|---|
-| P1-01 | [wave1/P1-01-customer-vehicle-management](wave1/P1-01-customer-vehicle-management/item.md) | Customer and vehicle management | `TODO` | `P0-03`, `P0-04` | Dev 1 |
-| P1-02 | [wave1/P1-02-service-booking](wave1/P1-02-service-booking/item.md) | Service booking | `TODO` | `P1-01` | Dev 1 |
-| P1-03 | [wave1/P1-03-daily-booking-capacity](wave1/P1-03-daily-booking-capacity/item.md) | Daily booking capacity (20 GS / 5 Repair) | `TODO` | `P1-02` | Dev 1 |
-| P1-04 | [wave1/P1-04-booking-cancellation-rescheduling](wave1/P1-04-booking-cancellation-rescheduling/item.md) | Booking cancellation and rescheduling | `TODO` | `P1-02`, `P1-03` | Dev 1 |
+| P1-01 | [wave1/P1-01-customer-vehicle-management](wave1/P1-01-customer-vehicle-management/item.md) | Customer and vehicle management | `COMPLETED` | `P0-03`, `P0-04` | Dev 1 |
+| P1-02 | [wave1/P1-02-service-booking](wave1/P1-02-service-booking/item.md) | Service booking | `COMPLETED` | `P1-01` | Dev 1 |
+| P1-03 | [wave1/P1-03-daily-booking-capacity](wave1/P1-03-daily-booking-capacity/item.md) | Daily booking capacity (20 GS / 5 Repair) | `COMPLETED` | `P1-02` | Dev 1 |
+| P1-04 | [wave1/P1-04-booking-cancellation-rescheduling](wave1/P1-04-booking-cancellation-rescheduling/item.md) | Booking cancellation and rescheduling | `COMPLETED` | `P1-02`, `P1-03` | Dev 1 |
 | P1-05 | [wave2/P1-05-vehicle-checkin-service-order](wave2/P1-05-vehicle-checkin-service-order/item.md) | Vehicle check-in and service order creation | `TODO` | `P1-02`, `P0-03` | Dev 1 |
 
 ### Phase 2 – General Servicing and Technician Management

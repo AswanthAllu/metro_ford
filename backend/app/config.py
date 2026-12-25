@@ -13,6 +13,17 @@ class Settings(BaseSettings):
 
     database_url: SecretStr
     gemini_api_key: SecretStr | None = None
+    vertex_project_id: str | None = None
+    vertex_location: str = "us-central1"
+    vertex_model: str = "gemini-3.5-flash-lite"
+    jwt_secret_key: SecretStr | None = None
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60
+    login_rate_limit_attempts: int = 5
+    login_rate_limit_window_seconds: int = 60
+    cookie_secure: bool = False
+    general_service_daily_capacity: int = 20
+    repair_daily_capacity: int = 5
 
     @field_validator("database_url")
     @classmethod

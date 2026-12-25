@@ -3,10 +3,22 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.auth import router as auth_router
+from app.api.bookings import router as bookings_router
+from app.api.chat import router as chat_router
+from app.api.customers import router as customers_router
 from app.api.health import router as health_router
+from app.api.proposals import router as proposals_router
+from app.api.vehicles import router as vehicles_router
 
 app = FastAPI(title="Dealer Service API", version="0.1.0")
 app.include_router(health_router, prefix="/api")
+app.include_router(auth_router)
+app.include_router(customers_router)
+app.include_router(vehicles_router)
+app.include_router(bookings_router)
+app.include_router(proposals_router)
+app.include_router(chat_router)
 
 
 @app.exception_handler(StarletteHTTPException)
