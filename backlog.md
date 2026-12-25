@@ -14,7 +14,7 @@
 
 ## Ticket Progress Summary
 - **Status Legend:** `TODO` | `IN_PROGRESS` | `COMPLETED`
-- **Total Tickets:** 43 (`TODO`: 43 | `IN_PROGRESS`: 0 | `COMPLETED`: 0)
+- **Total Tickets:** 43 (`TODO`: 42 | `IN_PROGRESS`: 0 | `COMPLETED`: 1)
 
 ---
 
@@ -63,7 +63,7 @@ flowchart LR
 ### Phase 0 – Project Foundation and Database Setup
 | ID | Folder | Title | Status | Depends On | Owner |
 |---|---|---|---|---|---|
-| P0-01 | [wave0/P0-01-database-design-setup](wave0/P0-01-database-design-setup/item.md) | Database design and setup | `TODO` | None | All / Dev 1 |
+| P0-01 | [wave0/P0-01-database-design-setup](wave0/P0-01-database-design-setup/item.md) | Database design and setup | `COMPLETED` | None | All / Dev 1 |
 | P0-02 | [wave4/P0-02-backend-application-setup](wave4/P0-02-backend-application-setup/item.md) | Backend application setup (FastAPI) | `TODO` | `P0-01` | Dev 1 |
 | P0-03 | [wave4/P0-03-staff-auth-rbac](wave4/P0-03-staff-auth-rbac/item.md) | Staff authentication and role-based access | `TODO` | `P0-01`, `P0-02` | Dev 1 |
 | P0-04 | [wave1/P0-04-customer-registration-access](wave1/P0-04-customer-registration-access/item.md) | Customer registration and access | `TODO` | `P0-01`, `P0-02`, `P0-05` | Dev 1 |
