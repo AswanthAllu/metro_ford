@@ -1,0 +1,6 @@
+{
+  "name": "Metro Ford Service",
+  "description": "Single-brand Ford dealership service-station booking, capacity, inspection, inventory, warranty, and technician management console with persistent AI assistance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
