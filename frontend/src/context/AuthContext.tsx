@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { API_BASE } from '../services/apiClient';
 
 export interface AuthRole {
   id: string;
@@ -24,6 +25,7 @@ export interface AuthUser {
     department: string;
     designation: string;
     skills: string[];
+    roleGroup: string | null;
     bayNumber: string | null;
   };
 }
@@ -46,7 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshMe = useCallback(async () => {
     try {
-      const res = await fetch('/api/auth/me', { credentials: 'include' });
+      const res = await fetch(`${API_BASE}/api/auth/me`, { credentials: 'include' });
       if (!res.ok) {
         setUser(null);
         return;
@@ -67,7 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (identifier: string, password: string, _rememberMe = false, _accountType?: 'CUSTOMER' | 'STAFF') => {
     try {
       const cleanEmail = identifier.trim().toLowerCase();
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -82,41 +84,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: errMsg };
       }
 
-      if (json?.data?.user) {
-        setUser(json.data.user);
-        return { ok: true };
+      const me = await fetch(`${API_BASE}/api/auth/me`, { credentials: 'include' });
+      if (!me.ok) {
+        return { ok: false, error: 'Unable to verify the authenticated account.' };
       }
-
-      // origin/dev backend returns { access_token, token_type: "bearer" } + HttpOnly access_token cookie
-      if (json?.access_token) {
-        let sub = cleanEmail;
-        try {
-          const payloadPart = String(json.access_token).split('.')[1];
-          if (payloadPart) {
-            const decoded = JSON.parse(atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/')));
-            if (decoded?.sub) sub = String(decoded.sub);
-          }
-        } catch {
-          // ignore decode error
-        }
-        setUser({
-          id: sub,
-          email: cleanEmail,
-          username: cleanEmail,
-          fullName: cleanEmail.split('@')[0],
-          phone: '',
-          accountType: 'CUSTOMER',
-          status: 'ACTIVE',
-          branchId: 'branch_main',
-          branchName: 'Metro Ford Service',
-          roles: [{ id: 'role_customer', code: 'CUSTOMER', name: 'Customer' }],
-          permissions: ['booking.view', 'booking.create', 'booking.cancel', 'vehicle.view', 'vehicle.create', 'assistant.use'],
-          sessionId: 'jwt',
-        });
-        return { ok: true };
+      const verified = await me.json();
+      if (!verified?.data?.user) {
+        return { ok: false, error: 'Unexpected response from authentication server.' };
       }
-
-      return { ok: false, error: 'Unexpected response from authentication server.' };
+      window.history.replaceState(null, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      setUser(verified.data.user);
+      return { ok: true };
     } catch {
       return { ok: false, error: 'Unable to reach authentication server.' };
     }
@@ -124,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      await fetch(`${API_BASE}/api/auth/logout`, { method: 'POST', credentials: 'include' });
     } finally {
       setUser(null);
     }

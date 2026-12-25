@@ -1,0 +1,86 @@
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../services/apiClient';
+import type { DealerDatabase, UserRole } from '../types/dealer';
+
+interface PartsRequest {
+  id: string;
+  part_number: string;
+  part_name: string;
+  quantity: number;
+  status: string;
+}
+
+export function PartsRequestsView({ db, role }: { db: DealerDatabase; role: UserRole }) {
+  const [requests, setRequests] = useState<PartsRequest[]>([]);
+  const [taskId, setTaskId] = useState(db.serviceTasks[0]?.id ?? '');
+  const [partId, setPartId] = useState(db.parts[0]?.id ?? '');
+  const [quantity, setQuantity] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const result = await apiRequest<PartsRequest[]>('/api/inventory/parts-requests');
+    setLoading(false);
+    if (!result.ok || !result.data) {
+      setError(result.error ?? 'Unable to load parts requests.');
+      return;
+    }
+    setRequests(result.data);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const createRequest = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const task = db.serviceTasks.find((item) => item.id === taskId);
+    if (!task || !partId || busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await apiRequest('/api/inventory/parts-requests', {
+      method: 'POST',
+      body: JSON.stringify({ task_id: task.id, service_order_id: task.serviceRecordId, part_id: partId, quantity }),
+    });
+    if (!result.ok) setError(result.error ?? 'Unable to create request.');
+    else await load();
+    setBusy(false);
+  };
+  const review = async (id: string, decision: 'APPROVE' | 'REJECT') => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await apiRequest(`/api/inventory/parts-requests/${id}/review`, {
+      method: 'POST', body: JSON.stringify({ decision }),
+    });
+    if (!result.ok) setError(result.error ?? 'Unable to review request.');
+    else await load();
+    setBusy(false);
+  };
+
+  return <div className="space-y-5">
+    {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {role === 'TECHNICIAN' && <form onSubmit={createRequest} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-4">
+      <label className="text-sm">Assigned task<select required value={taskId} onChange={(e) => setTaskId(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2">
+        <option value="">Select task</option>{db.serviceTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
+      </select></label>
+      <label className="text-sm">Part<select required value={partId} onChange={(e) => setPartId(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2">
+        <option value="">Select part</option>{db.parts.map((part) => <option key={part.id} value={part.id}>{part.partNumber} - {part.name}</option>)}
+      </select></label>
+      <label className="text-sm">Quantity<input required type="number" min={1} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>
+      <button type="submit" disabled={busy || !taskId || !partId} className="self-end rounded-md bg-[#007fb2] px-4 py-2 text-sm text-white disabled:opacity-50">Request Part</button>
+    </form>}
+    <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <h2 className="text-lg font-semibold">Parts Requests</h2>
+      {loading ? <p role="status" className="mt-3 text-sm">Loading requests...</p> :
+        requests.length === 0 ? <p className="mt-3 text-sm text-slate-500">No parts requests.</p> :
+          <ul className="mt-3 divide-y divide-slate-100">{requests.map((request) =>
+            <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+              <span>{request.part_number} - {request.part_name} × {request.quantity} · {request.status}</span>
+              {role === 'INVENTORY_MANAGER' && request.status === 'PENDING' && <span className="flex gap-2">
+                <button type="button" disabled={busy} onClick={() => void review(request.id, 'APPROVE')} className="rounded bg-emerald-700 px-3 py-1 text-white disabled:opacity-50">Approve</button>
+                <button type="button" disabled={busy} onClick={() => void review(request.id, 'REJECT')} className="rounded border border-red-300 px-3 py-1 text-red-700 disabled:opacity-50">Reject</button>
+              </span>}
+            </li>)}</ul>}
+    </section>
+  </div>;
+}

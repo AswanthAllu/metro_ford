@@ -1,509 +1,400 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { MessageSquarePlus, Send, Trash2 } from 'lucide-react';
-import {
-  ChatAction,
-  ChatMessage,
-  ChatSessionType,
-  DealerDatabase,
-  ProposedBookingActionPayload,
-  ProposedRepairPlanPayload,
-  RepairCategoryId,
-} from '../types/dealer';
-import { buildAIContextSnapshot, formatDateTimeLocal } from '../services/dealerStore';
-import { ConfirmDialog } from './ui/ConfirmDialog';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Bot, Loader2, MessageSquarePlus, Send, Wrench } from 'lucide-react';
+import { DealerDatabase, UserRole } from '../types/dealer';
+import { AiRepairAnalysisDto, ChatMessageDto, ChatSessionDto, dealerApi } from '../services/api';
+import { formatDateTimeLocal } from '../services/dealerStore';
 
 interface AssistantViewProps {
   db: DealerDatabase;
+  role: UserRole;
+  selectedServiceRecordId?: string | null;
   activeSessionId: string;
   onSelectSession: (id: string) => void;
-  onCreateSession: (title: string, sessionType: ChatSessionType, relatedServiceRecordId?: string) => string;
-  onDeleteSession: (sessionId: string) => void;
-  onAppendMessage: (msg: Omit<ChatMessage, 'id' | 'createdAt'>) => ChatMessage;
-  onExecuteChatAction: (messageId: string, action: ChatAction, decision: 'APPROVE' | 'REJECT') => void;
+  onWorkspaceRefresh: () => Promise<void>;
+  onToast: (msg: string, tone?: 'success' | 'error') => void;
 }
 
 export function AssistantView({
   db,
+  role,
+  selectedServiceRecordId,
   activeSessionId,
   onSelectSession,
-  onCreateSession,
-  onDeleteSession,
-  onAppendMessage,
-  onExecuteChatAction,
+  onWorkspaceRefresh,
+  onToast,
 }: AssistantViewProps) {
-  const [filterType, setFilterType] = useState<'ALL' | ChatSessionType>('ALL');
+  const isCustomer = role === 'CUSTOMER';
+
+  // Customer session-based chat state
+  const [sessions, setSessions] = useState<ChatSessionDto[]>([]);
+  const [messages, setMessages] = useState<ChatMessageDto[]>([]);
+  const [loadingSessions, setLoadingSessions] = useState(false);
+  const [loadingMessages, setLoadingMessages] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [sending, setSending] = useState(false);
-  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [chatError, setChatError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  const sessions = db.chatSessions
-    .filter((s) => filterType === 'ALL' || s.sessionType === filterType)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  // Staff Service Manager AI state
+  const activeServiceRecords = db.serviceRecords.filter((sr) => sr.status !== 'COMPLETED');
+  const [selectedSrId, setSelectedSrId] = useState<string>(selectedServiceRecordId ?? activeServiceRecords[0]?.id ?? '');
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysis, setAnalysis] = useState<AiRepairAnalysisDto | null>(null);
+  const [submittingPlan, setSubmittingPlan] = useState(false);
+  const [repairDays, setRepairDays] = useState<2 | 3>(2);
 
-  const activeSession =
-    db.chatSessions.find((s) => s.id === activeSessionId) ?? sessions[0] ?? db.chatSessions[0];
+  const effectiveSrId = activeServiceRecords.some((s) => s.id === selectedSrId)
+    ? selectedSrId
+    : activeServiceRecords[0]?.id ?? '';
 
-  const messages = activeSession
-    ? db.chatMessages.filter((m) => m.sessionId === activeSession.id)
-    : [];
+  const loadCustomerSessions = useCallback(async () => {
+    if (!isCustomer) return;
+    setLoadingSessions(true);
+    setChatError(null);
+    const res = await dealerApi.listChatSessions();
+    setLoadingSessions(false);
+    if (!res.ok) {
+      setChatError(res.error ?? 'Failed to load chat sessions.');
+      return;
+    }
+    const list = res.data ?? [];
+    setSessions(list);
+    if (list.length > 0 && !list.some((s) => s.id === activeSessionId)) {
+      onSelectSession(list[0].id);
+    }
+  }, [isCustomer, activeSessionId, onSelectSession]);
+
+  useEffect(() => {
+    void loadCustomerSessions();
+  }, [loadCustomerSessions]);
+
+  const effectiveSessionId = sessions.some((s) => s.id === activeSessionId)
+    ? activeSessionId
+    : sessions[0]?.id ?? '';
+
+  useEffect(() => {
+    if (!isCustomer || !effectiveSessionId) {
+      setMessages([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingMessages(true);
+    void dealerApi.getChatMessages(effectiveSessionId).then((res) => {
+      if (cancelled) return;
+      setLoadingMessages(false);
+      if (!res.ok) {
+        setChatError(res.error ?? 'Failed to load chat history.');
+        return;
+      }
+      setMessages(res.data ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isCustomer, effectiveSessionId]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, activeSession?.id]);
+  }, [messages.length, effectiveSessionId]);
 
-  const linkedSr = activeSession?.relatedServiceRecordId
-    ? db.serviceRecords.find((s) => s.id === activeSession.relatedServiceRecordId)
-    : undefined;
-  const linkedVeh = linkedSr ? db.vehicles.find((v) => v.id === linkedSr.vehicleId) : undefined;
-  const linkedModel = db.vehicleModels.find((m) => m.id === linkedVeh?.modelId);
-
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeSession || !prompt.trim() || sending) return;
-
-    const userText = prompt.trim();
-    setPrompt('');
-    setSending(true);
-
-    onAppendMessage({
-      sessionId: activeSession.id,
-      role: 'user',
-      content: userText,
-    });
-
-    try {
-      const historyForApi = [
-        ...messages.filter((m) => !m.isError).map((m) => ({ role: m.role, content: m.content })),
-        { role: 'user' as const, content: userText },
-      ];
-
-      const contextSnapshot = buildAIContextSnapshot(
-        db,
-        activeSession.sessionType,
-        activeSession.relatedServiceRecordId,
-      );
-
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chatType: activeSession.sessionType,
-          messages: historyForApi,
-          contextSnapshot,
-        }),
-      });
-
-      const payload = await response.json();
-      if (!response.ok || payload.error) {
-        onAppendMessage({
-          sessionId: activeSession.id,
-          role: 'assistant',
-          content:
-            payload.error ||
-            'AI assistant is currently unavailable. Manual booking, inspection, and approval workflows remain fully usable.',
-          isError: true,
-        });
-        return;
-      }
-
-      const data = payload.data ?? {};
-      let action: ChatAction | undefined;
-
-      if (activeSession.sessionType === 'BOOKING' && data.hasProposedBooking && data.proposedBooking) {
-        const bp = data.proposedBooking as ProposedBookingActionPayload;
-        action = {
-          id: `act-${Date.now().toString(36)}`,
-          actionType: 'CREATE_BOOKING',
-          status: 'PROPOSED',
-          bookingPayload: bp,
-        };
-      }
-
-      if (activeSession.sessionType === 'SERVICE_ASSISTANCE' && data.hasProposedPlan && data.proposedPlan) {
-        const pp = data.proposedPlan as {
-          serviceRecordId: string;
-          categoryId: string;
-          categoryName: string;
-          estimatedDays: number;
-          partIds: string[];
-          rationale: string;
-        };
-        const planPayload: ProposedRepairPlanPayload = {
-          serviceRecordId: pp.serviceRecordId,
-          categoryId: pp.categoryId as RepairCategoryId,
-          categoryName: pp.categoryName,
-          estimatedDays: pp.estimatedDays,
-          partIds: Array.isArray(pp.partIds) ? pp.partIds : [],
-          rationale: pp.rationale,
-        };
-        action = {
-          id: `act-${Date.now().toString(36)}`,
-          actionType: 'APPLY_REPAIR_PLAN',
-          status: 'PROPOSED',
-          planPayload,
-        };
-      }
-
-      onAppendMessage({
-        sessionId: activeSession.id,
-        role: 'assistant',
-        content: String(data.reply ?? 'No reply returned.'),
-        advisorySummary: typeof data.advisorySummary === 'string' && data.advisorySummary ? data.advisorySummary : undefined,
-        suggestedCategoryId: typeof data.suggestedCategoryId === 'string' && data.suggestedCategoryId ? data.suggestedCategoryId : undefined,
-        suggestedCategoryName: typeof data.suggestedCategoryName === 'string' && data.suggestedCategoryName ? data.suggestedCategoryName : undefined,
-        estimatedDays: typeof data.estimatedDays === 'number' ? data.estimatedDays : undefined,
-        recommendedChecks: Array.isArray(data.recommendedChecks) ? data.recommendedChecks : undefined,
-        followUpQuestions: Array.isArray(data.followUpQuestions) ? data.followUpQuestions : undefined,
-        action,
-      });
-    } catch {
-      onAppendMessage({
-        sessionId: activeSession.id,
-        role: 'assistant',
-        content:
-          'Unable to reach the AI assistant endpoint. Manual dealership workflows continue to operate normally.',
-        isError: true,
-      });
-    } finally {
-      setSending(false);
+  const handleNewSession = async () => {
+    setChatError(null);
+    const res = await dealerApi.createChatSession(`Service Inquiry ${sessions.length + 1}`);
+    if (!res.ok || !res.data) {
+      onToast(res.error ?? 'Failed to create chat session.', 'error');
+      return;
     }
+    setSessions((prev) => [res.data!, ...prev]);
+    onSelectSession(res.data.id);
   };
 
-  const quickPrompts =
-    activeSession?.sessionType === 'BOOKING'
-      ? [
-          'Check repair and general slot availability for the next 4 days.',
-          'What is the earliest date available for a 2-day repair?',
-          'How do multi-day repair slot reservations work?',
-        ]
-      : [
-          'Summarize the inspection findings and suggest a repair category.',
-          'Check stock availability and warranty coverage for this vehicle.',
-          'Propose a preliminary repair plan for Service Manager approval.',
-        ];
+  const handleSendCustomerMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prompt.trim() || sending) return;
+
+    let targetSessionId = effectiveSessionId;
+    if (!targetSessionId) {
+      const created = await dealerApi.createChatSession('Service Booking Inquiry');
+      if (!created.ok || !created.data) {
+        setChatError(created.error ?? 'Could not start chat session.');
+        return;
+      }
+      setSessions([created.data]);
+      targetSessionId = created.data.id;
+      onSelectSession(targetSessionId);
+    }
+
+    const text = prompt.trim();
+    setPrompt('');
+    setSending(true);
+    setChatError(null);
+
+    const res = await dealerApi.sendChatMessage(targetSessionId, text);
+    setSending(false);
+    if (!res.ok || !res.data) {
+      setChatError(res.error ?? 'Failed to send message.');
+      return;
+    }
+    setMessages((prev) => [...prev, ...res.data!]);
+  };
+
+  const handleRunRepairAnalysis = async () => {
+    if (!effectiveSrId || analyzing) return;
+    setAnalyzing(true);
+    setAnalysis(null);
+    const res = await dealerApi.runAiRepairAnalysis(effectiveSrId);
+    setAnalyzing(false);
+    if (!res.ok || !res.data) {
+      onToast(res.error ?? 'Record an inspection before running AI repair analysis.', 'error');
+      return;
+    }
+    setAnalysis(res.data);
+  };
+
+  const handleCreateProposalFromAnalysis = async () => {
+    if (!effectiveSrId || !analysis || submittingPlan) return;
+    setSubmittingPlan(true);
+    const items = analysis.proposedRepairActions.map((act) => ({
+      description: act.description,
+      category: act.requiredSkills[0] ?? 'engine_mechanical',
+      suggested_part_ids: act.suggestedPartIds,
+    }));
+    const res = await dealerApi.reviseRepairPlan(effectiveSrId, {
+      items,
+      estimated_days: repairDays,
+      estimated_total: analysis.estimatedCost.estimatedTotal,
+      notes: `Generated via ${analysis.agentName} (${analysis.mode ?? 'DEMO_MODE'})`,
+    });
+    setSubmittingPlan(false);
+    if (!res.ok) {
+      onToast(res.error ?? 'Failed to submit repair plan proposal.', 'error');
+      return;
+    }
+    onToast('Repair proposal submitted.');
+    await onWorkspaceRefresh();
+  };
+
+  if (!isCustomer) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-['Outfit'] text-lg font-semibold text-[#0D416B]">
+                Service Manager AI – Inspection & Repair Analysis
+              </h2>
+              <p className="text-sm text-slate-600">
+                Analyzes persisted vehicle inspections against warehouse parts & pricing to prepare structured repair proposals.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <select
+                value={effectiveSrId}
+                onChange={(e) => setSelectedSrId(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+              >
+                {activeServiceRecords.length === 0 && <option value="">No active service orders</option>}
+                {activeServiceRecords.map((sr) => {
+                  const veh = db.vehicles.find((v) => v.id === sr.vehicleId);
+                  return (
+                    <option key={sr.id} value={sr.id}>
+                      {veh?.registrationNumber ?? sr.id.slice(0, 8)} · {sr.status}
+                    </option>
+                  );
+                })}
+              </select>
+              <button
+                type="button"
+                disabled={!effectiveSrId || analyzing}
+                onClick={() => void handleRunRepairAnalysis()}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#007FB2] px-4 py-2 text-sm font-medium text-white hover:bg-[#0D416B] disabled:opacity-50"
+              >
+                {analyzing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />}
+                Run AI Repair Analysis
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {analysis ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 font-mono text-xs font-medium text-[#0D416B]">
+                  <Bot className="h-3.5 w-3.5 text-[#007FB2]" />
+                  {analysis.agentName} · {analysis.mode ?? 'DEMO_MODE'}
+                </span>
+                <h3 className="mt-2 font-['Outfit'] text-base font-semibold text-slate-900">
+                  Structured Repair Proposal ({analysis.vehicleLabel})
+                </h3>
+              </div>
+              <div className="text-right font-mono text-sm">
+                <div className="text-xs text-slate-500">Estimated Total ({analysis.estimatedCost.pricingSource})</div>
+                <div className="text-lg font-semibold text-[#0D416B]">
+                  ₹{analysis.estimatedCost.estimatedTotal.toLocaleString('en-IN')}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-lg bg-slate-50 p-3.5">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Confirmed Observations</div>
+                <ul className="mt-1.5 list-disc pl-4 text-sm text-slate-700">
+                  {analysis.confirmedObservations.length > 0
+                    ? analysis.confirmedObservations.map((o, i) => <li key={i}>{o}</li>)
+                    : <li>None recorded</li>}
+                </ul>
+              </div>
+              <div className="rounded-lg bg-slate-50 p-3.5">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Recommended Further Checks</div>
+                <ul className="mt-1.5 list-disc pl-4 text-sm text-slate-700">
+                  {analysis.recommendedFurtherChecks.map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-end justify-end gap-3">
+              <label className="text-sm">Estimated repair duration
+                <select value={repairDays} onChange={(event) => setRepairDays(Number(event.target.value) === 3 ? 3 : 2)} className="ml-2 rounded border border-slate-300 px-2 py-1">
+                  <option value={2}>2 days</option>
+                  <option value={3}>3 days</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={submittingPlan}
+                onClick={() => void handleCreateProposalFromAnalysis()}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0D416B] px-4 py-2 text-sm font-medium text-white hover:bg-[#007FB2] disabled:opacity-50"
+              >
+                {submittingPlan && <Loader2 className="h-4 w-4 animate-spin" />}
+                Submit Repair Proposal
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+            Select an active service order with a recorded inspection and click <strong>Run AI Repair Analysis</strong>.
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch min-h-[520px] lg:h-[calc(100vh-196px)]">
-      {/* Left Sessions List */}
-      <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-xl flex flex-col overflow-hidden max-h-[300px] lg:max-h-none">
-        <div className="p-4 border-b border-slate-200 space-y-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                const id = onCreateSession('New Booking Conversation', 'BOOKING');
-                onSelectSession(id);
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891] transition-colors whitespace-nowrap"
-            >
-              <MessageSquarePlus className="w-3.5 h-3.5" />
-              Booking Chat
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const firstActive = db.serviceRecords.find((s) => s.status !== 'COMPLETED');
-                const id = onCreateSession(
-                  'Service Advisory Chat',
-                  'SERVICE_ASSISTANCE',
-                  firstActive?.id,
-                );
-                onSelectSession(id);
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
-            >
-              <MessageSquarePlus className="w-3.5 h-3.5" />
-              Service Advisory
-            </button>
-          </div>
+    <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-['Outfit'] text-sm font-semibold text-[#0D416B]">My Chat Sessions</h2>
+          <button
+            type="button"
+            onClick={() => void handleNewSession()}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#007FB2] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#0D416B]"
+          >
+            <MessageSquarePlus className="h-3.5 w-3.5" />
+            New
+          </button>
+        </div>
 
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
-            {(
-              [
-                ['ALL', 'All'],
-                ['BOOKING', 'Booking'],
-                ['SERVICE_ASSISTANCE', 'Service'],
-              ] as const
-            ).map(([k, label]) => (
+        {loadingSessions ? (
+          <div className="py-6 text-center text-xs text-slate-500">Loading sessions…</div>
+        ) : sessions.length === 0 ? (
+          <div className="py-6 text-center text-xs text-slate-500">
+            No sessions yet. Start a conversation below.
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            {sessions.map((s) => (
               <button
-                key={k}
+                key={s.id}
                 type="button"
-                onClick={() => setFilterType(k)}
-                className={`flex-1 py-1 text-[12.5px] font-medium rounded-md transition-colors ${
-                  filterType === k ? 'bg-white text-[#1b2430] shadow-sm' : 'text-slate-600 hover:text-[#1b2430]'
+                onClick={() => onSelectSession(s.id)}
+                className={`w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
+                  s.id === effectiveSessionId
+                    ? 'bg-[#007FB2]/10 text-[#0D416B] border border-[#007FB2]/30'
+                    : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                {label}
+                {s.title || 'Service Inquiry'}
               </button>
             ))}
           </div>
+        )}
+      </div>
+
+      <div className="flex h-[560px] flex-col rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="border-b border-slate-200 px-5 py-3.5 flex items-center justify-between">
+          <div>
+            <h3 className="font-['Outfit'] text-base font-semibold text-[#0D416B]">
+              Metro Ford AI Booking Assistant (Alex)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Checks live 3-day capacity & warehouse parts availability via backend tools
+            </p>
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-          {sessions.length === 0 ? (
-            <div className="p-6 text-center text-[13.5px] text-slate-500">No saved conversations yet.</div>
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {loadingMessages ? (
+            <div className="py-12 text-center text-sm text-slate-500">Loading messages…</div>
+          ) : messages.length === 0 ? (
+            <div className="py-12 text-center text-sm text-slate-500">
+              Ask Alex about booking availability, general servicing, or repair parts status.
+            </div>
           ) : (
-            sessions.map((s) => {
-              const count = db.chatMessages.filter((m) => m.sessionId === s.id).length;
-              const isSelected = activeSession?.id === s.id;
-              return (
+            messages.map((m) => (
+              <div
+                key={m.id}
+                className={`flex flex-col ${m.sender_type === 'CUSTOMER' ? 'items-end' : 'items-start'}`}
+              >
                 <div
-                  key={s.id}
-                  className={`px-4 py-3 flex items-start justify-between gap-2 transition-colors ${
-                    isSelected ? 'bg-[#e6f6fc]' : 'hover:bg-slate-50'
+                  className={`max-w-[80%] rounded-xl px-4 py-2.5 text-sm ${
+                    m.sender_type === 'CUSTOMER'
+                      ? 'bg-[#007FB2] text-white'
+                      : 'border border-slate-200 bg-slate-50 text-slate-800'
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onSelectSession(s.id)}
-                    className="flex-1 min-w-0 text-left"
-                  >
-                    <p className={`text-[13.5px] font-medium truncate ${isSelected ? 'text-[#0077a8]' : 'text-[#1b2430]'}`}>
-                      {s.title}
-                    </p>
-                    <p className="text-[12.5px] text-slate-500 mt-0.5">
-                      {s.sessionType === 'BOOKING' ? 'Booking Assistant' : 'Service Assistance'} · {count} msgs
-                    </p>
-                    <p className="text-[12.5px] font-mono text-slate-400 mt-0.5">
-                      {formatDateTimeLocal(s.updatedAt)}
-                    </p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTargetId(s.id)}
-                    aria-label="Delete conversation"
-                    className="p-1.5 text-slate-400 hover:text-red-700 rounded transition-colors shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  {m.agent_name && (
+                    <div className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#007FB2]">
+                      {m.agent_name}
+                    </div>
+                  )}
+                  <div className="whitespace-pre-wrap">{m.message_text}</div>
                 </div>
-              );
-            })
+                <span className="mt-1 text-[10px] text-slate-400">
+                  {formatDateTimeLocal(m.created_at)}
+                </span>
+              </div>
+            ))
           )}
+          <div ref={messagesEndRef} />
         </div>
-      </aside>
 
-      {/* Right Chat Workspace */}
-      <section className="lg:col-span-8 bg-white border border-slate-200 rounded-xl flex flex-col overflow-hidden">
-        {!activeSession ? (
-          <div className="flex-1 flex items-center justify-center p-10 text-sm text-slate-500">
-            Create or select a persistent chat session to begin.
+        {chatError && (
+          <div className="mx-5 mb-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            {chatError}
           </div>
-        ) : (
-          <>
-            <header className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em] truncate">{activeSession.title}</h2>
-                <p className="text-[13.5px] text-slate-500 mt-0.5">
-                  {activeSession.sessionType === 'BOOKING'
-                    ? 'Booking Assistant · Proposals require confirmation before reserving slots'
-                    : 'Service Advisory · Recommendations require Service Manager approval'}
-                </p>
-              </div>
-              {linkedSr && (
-                <div className="text-[13.5px] text-slate-600 text-right">
-                  <span className="font-mono font-medium text-[#1b2430]">{linkedVeh?.registrationNumber}</span>
-                  <span className="mx-1.5 text-slate-300">·</span>
-                  <span>{linkedModel?.name}</span>
-                </div>
-              )}
-            </header>
-
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-              {messages.length === 0 && (
-                <div className="py-10 text-center space-y-2">
-                  <p className="text-sm font-medium text-slate-700">Conversation started</p>
-                  <p className="text-[13.5px] text-slate-500 max-w-md mx-auto">
-                    All user prompts, assistant recommendations, and action approval outcomes are saved persistently to this session.
-                  </p>
-                </div>
-              )}
-
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
-                >
-                  <div className="flex items-center gap-2 text-[12.5px] text-slate-400 mb-1">
-                    <span>{msg.role === 'user' ? 'You' : activeSession.sessionType === 'BOOKING' ? 'Booking Assistant' : 'Service Advisory AI'}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono">{formatDateTimeLocal(msg.createdAt)}</span>
-                  </div>
-
-                  <div
-                    className={`max-w-2xl rounded-xl px-4 py-3 text-sm leading-relaxed ${
-                      msg.role === 'user'
-                        ? 'bg-[#007fb2] text-white'
-                        : msg.isError
-                          ? 'bg-red-50 border border-red-200 text-red-800'
-                          : 'bg-slate-50 border border-slate-200 text-slate-800'
-                    }`}
-                  >
-                    <p className="whitespace-pre-wrap">{msg.content}</p>
-
-                    {(msg.advisorySummary || msg.suggestedCategoryName || (msg.recommendedChecks && msg.recommendedChecks.length > 0)) && (
-                      <div className="mt-3 pt-3 border-t border-slate-200 space-y-2 text-[13.5px]">
-                        {msg.advisorySummary && (
-                          <p className="text-slate-700">
-                            <span className="font-semibold text-[#1b2430]">Summary:</span> {msg.advisorySummary}
-                          </p>
-                        )}
-                        {(msg.suggestedCategoryName || msg.estimatedDays) && (
-                          <p className="text-slate-700">
-                            {msg.suggestedCategoryName && (
-                              <>
-                                <span className="font-semibold text-[#1b2430]">Suggested Category:</span>{' '}
-                                {msg.suggestedCategoryName}
-                              </>
-                            )}
-                            {msg.suggestedCategoryName && msg.estimatedDays && <span className="mx-2 text-slate-300">·</span>}
-                            {msg.estimatedDays && (
-                              <>
-                                <span className="font-semibold text-[#1b2430]">Preliminary Duration:</span>{' '}
-                                <span className="font-mono">{msg.estimatedDays} day(s)</span>
-                              </>
-                            )}
-                          </p>
-                        )}
-                        {msg.recommendedChecks && msg.recommendedChecks.length > 0 && (
-                          <div>
-                            <p className="font-semibold text-[#1b2430] mb-1">Recommended Checks</p>
-                            <ul className="list-disc list-inside space-y-0.5 text-slate-600">
-                              {msg.recommendedChecks.map((check, i) => (
-                                <li key={i}>{check}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {msg.followUpQuestions && msg.followUpQuestions.length > 0 && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-200/80 text-[13.5px] text-slate-600">
-                        <span className="font-medium text-slate-800">Follow-up:</span>{' '}
-                        {msg.followUpQuestions.join(' ')}
-                      </div>
-                    )}
-
-                    {/* Proposed Action Card requiring explicit confirmation */}
-                    {msg.action && (
-                      <div className="mt-3 pt-3 border-t border-slate-200 space-y-2.5 text-[13.5px]">
-                        {msg.action.actionType === 'CREATE_BOOKING' && msg.action.bookingPayload && (
-                          <div className="space-y-1">
-                            <p className="font-semibold text-[#1b2430]">Proposed Booking Action</p>
-                            <p className="text-slate-700">
-                              {msg.action.bookingPayload.customerName} · {msg.action.bookingPayload.vehicleLabel}
-                            </p>
-                            <p className="font-mono text-slate-600">
-                              {msg.action.bookingPayload.serviceType} · {msg.action.bookingPayload.startDate} ({msg.action.bookingPayload.durationDays}d)
-                            </p>
-                            <p className="text-slate-600">{msg.action.bookingPayload.summary}</p>
-                          </div>
-                        )}
-
-                        {msg.action.actionType === 'APPLY_REPAIR_PLAN' && msg.action.planPayload && (
-                          <div className="space-y-1">
-                            <p className="font-semibold text-[#1b2430]">Proposed Repair Plan (Requires Manager Approval)</p>
-                            <p className="text-slate-700">
-                              {msg.action.planPayload.categoryName} · {msg.action.planPayload.estimatedDays} day(s)
-                            </p>
-                            <p className="text-slate-600">{msg.action.planPayload.rationale}</p>
-                          </div>
-                        )}
-
-                        {msg.action.status === 'PROPOSED' ? (
-                          <div className="flex items-center gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => onExecuteChatAction(msg.id, msg.action!, 'APPROVE')}
-                              className="px-3 py-1.5 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891] transition-colors"
-                            >
-                              {msg.action.actionType === 'CREATE_BOOKING' ? 'Confirm & Reserve Slot' : 'Approve & Apply Plan'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onExecuteChatAction(msg.id, msg.action!, 'REJECT')}
-                              className="px-3 py-1.5 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
-                            >
-                              Dismiss
-                            </button>
-                          </div>
-                        ) : (
-                          <p
-                            className={`font-medium ${
-                              msg.action.status === 'EXECUTED'
-                                ? 'text-emerald-700'
-                                : msg.action.status === 'FAILED'
-                                  ? 'text-red-700'
-                                  : 'text-slate-500'
-                            }`}
-                          >
-                            {msg.action.resultMessage || `Action status: ${msg.action.status}`}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {sending && (
-                <div className="text-[13.5px] text-slate-500">Checking live dealership data and preparing response...</div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            <footer className="p-4 border-t border-slate-200 space-y-2.5 bg-slate-50/50">
-              <div className="flex flex-wrap gap-1.5">
-                {quickPrompts.map((qp, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setPrompt(qp)}
-                    className="px-2.5 py-1 text-[12.5px] font-medium text-slate-600 bg-white border border-slate-200 rounded-md hover:border-slate-300 hover:text-[#1b2430] transition-colors"
-                  >
-                    {qp}
-                  </button>
-                ))}
-              </div>
-              <form onSubmit={handleSend} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  disabled={sending}
-                  placeholder={
-                    activeSession.sessionType === 'BOOKING'
-                      ? 'Describe service needed, customer/vehicle, or preferred date...'
-                      : 'Describe symptoms, inspection findings, or ask about warranty & stock...'
-                  }
-                  className="flex-1 px-3.5 py-2.5 text-[13.5px] bg-white border border-slate-200 rounded-lg focus:border-[#007fb2]"
-                />
-                <button
-                  type="submit"
-                  disabled={sending || !prompt.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  Send
-                </button>
-              </form>
-            </footer>
-          </>
         )}
-      </section>
 
-      <ConfirmDialog
-        open={Boolean(deleteTargetId)}
-        title="Delete Chat Session"
-        description="This will permanently remove the selected conversation history from local storage. Booking and service records already created will not be affected."
-        confirmLabel="Delete Session"
-        destructive
-        onClose={() => setDeleteTargetId(null)}
-        onConfirm={() => {
-          if (deleteTargetId) onDeleteSession(deleteTargetId);
-        }}
-      />
+        <form onSubmit={(e) => void handleSendCustomerMessage(e)} className="border-t border-slate-200 p-4 flex gap-2">
+          <input
+            type="text"
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Ask about available slots or service booking..."
+            className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-[#007FB2] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={sending || !prompt.trim()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#007FB2] px-4 py-2 text-sm font-medium text-white hover:bg-[#0D416B] disabled:opacity-50"
+          >
+            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            Send
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

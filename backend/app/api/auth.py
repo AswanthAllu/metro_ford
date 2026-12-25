@@ -110,6 +110,7 @@ def _serialize_actor(actor: AuthenticatedActor) -> dict[str, Any]:
                 "department": "Workshop" if actor.role == "TECHNICIAN" else "Dealership",
                 "designation": actor.role.replace("_", " ").title(),
                 "skills": actor.skills or [],
+                "roleGroup": actor.role_group,
                 "bayNumber": actor.bay_number,
             }
             if actor.account_type == "STAFF"
@@ -280,6 +281,8 @@ def login_customer(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Account is deactivated.",
             )
+        staff_user.last_login_at = datetime.now(UTC).replace(tzinfo=None)
+        session.commit()
         secret = (
             settings.jwt_secret_key.get_secret_value()
             if settings.jwt_secret_key is not None

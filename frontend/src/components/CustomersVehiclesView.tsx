@@ -1,19 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import { Car, Plus, Search, UserPlus } from 'lucide-react';
-import { DealerDatabase, STATUS_LABELS } from '../types/dealer';
+import { DealerDatabase, STATUS_LABELS, UserRole } from '../types/dealer';
 import { formatDateTimeLocal, lookupWarranty } from '../services/dealerStore';
 import { Modal } from './ui/Modal';
 import { bookingStatusTextClass, warrantyStateLabel, warrantyStateTextClass } from './ui/statusStyles';
 
 interface CustomersVehiclesViewProps {
   db: DealerDatabase;
+  role?: UserRole;
   addCustomerOpen: boolean;
   onSetAddCustomerOpen: (open: boolean) => void;
-  onCreateCustomer: (input: { fullName: string; phone: string; email: string; address: string }) => {
+  onCreateCustomer: (input: { fullName: string; phone: string; email: string; address: string }) => Promise<{
     ok: boolean;
     error?: string;
     customerId?: string;
-  };
+  }>;
+  onUpdateCustomer?: (
+    customerId: string,
+    input: { fullName: string; phone: string; email: string; address: string },
+  ) => Promise<{ ok: boolean; error?: string }>;
   onCreateVehicle: (input: {
     customerId: string;
     modelId: string;
@@ -22,15 +27,29 @@ interface CustomersVehiclesViewProps {
     year: number;
     color: string;
     odometerKm: number;
-  }) => { ok: boolean; error?: string; vehicleId?: string };
+  }) => Promise<{ ok: boolean; error?: string; vehicleId?: string }>;
+  onUpdateVehicle?: (
+    vehicleId: string,
+    input: {
+      modelId: string;
+      registrationNumber: string;
+      vin: string;
+      year: number;
+      color: string;
+      odometerKm: number;
+    },
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export function CustomersVehiclesView({
   db,
+  role = 'SERVICE_DESK',
   addCustomerOpen,
   onSetAddCustomerOpen,
   onCreateCustomer,
+  onUpdateCustomer,
   onCreateVehicle,
+  onUpdateVehicle,
 }: CustomersVehiclesViewProps) {
   const [search, setSearch] = useState('');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>(db.customers[0]?.id ?? '');
@@ -43,6 +62,7 @@ export function CustomersVehiclesView({
   const [custEmail, setCustEmail] = useState('');
   const [custAddress, setCustAddress] = useState('');
   const [custError, setCustError] = useState<string | null>(null);
+  const [savingCustomer, setSavingCustomer] = useState(false);
 
   // Add Vehicle form
   const [vehModelId, setVehModelId] = useState(db.vehicleModels[0]?.id ?? 'f150');
@@ -52,6 +72,26 @@ export function CustomersVehiclesView({
   const [vehColor, setVehColor] = useState('Oxford White');
   const [vehOdo, setVehOdo] = useState(12000);
   const [vehError, setVehError] = useState<string | null>(null);
+  const [savingVehicle, setSavingVehicle] = useState(false);
+
+  // Edit Customer & Edit Vehicle modals
+  const [editCustomerOpen, setEditCustomerOpen] = useState(false);
+  const [editCustName, setEditCustName] = useState('');
+  const [editCustPhone, setEditCustPhone] = useState('');
+  const [editCustEmail, setEditCustEmail] = useState('');
+  const [editCustAddress, setEditCustAddress] = useState('');
+  const [editCustError, setEditCustError] = useState<string | null>(null);
+  const [savingEditCust, setSavingEditCust] = useState(false);
+
+  const [editVehicleOpen, setEditVehicleOpen] = useState(false);
+  const [editVehModelId, setEditVehModelId] = useState('');
+  const [editVehReg, setEditVehReg] = useState('');
+  const [editVehVin, setEditVehVin] = useState('');
+  const [editVehYear, setEditVehYear] = useState(2024);
+  const [editVehColor, setEditVehColor] = useState('');
+  const [editVehOdo, setEditVehOdo] = useState(0);
+  const [editVehError, setEditVehError] = useState<string | null>(null);
+  const [savingEditVeh, setSavingEditVeh] = useState(false);
 
   const filteredCustomers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -81,15 +121,18 @@ export function CustomersVehiclesView({
     (selectedVehicleId ? customerVehicles.find((v) => v.id === selectedVehicleId) : undefined) ??
     customerVehicles[0];
 
-  const handleCustomerSubmit = (e: React.FormEvent) => {
+  const handleCustomerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingCustomer) return;
     setCustError(null);
-    const res = onCreateCustomer({
+    setSavingCustomer(true);
+    const res = await onCreateCustomer({
       fullName: custName,
       phone: custPhone,
       email: custEmail,
       address: custAddress,
     });
+    setSavingCustomer(false);
     if (!res.ok) {
       setCustError(res.error ?? 'Failed to add customer.');
       return;
@@ -102,11 +145,12 @@ export function CustomersVehiclesView({
     onSetAddCustomerOpen(false);
   };
 
-  const handleVehicleSubmit = (e: React.FormEvent) => {
+  const handleVehicleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeCustomer) return;
+    if (!activeCustomer || savingVehicle) return;
     setVehError(null);
-    const res = onCreateVehicle({
+    setSavingVehicle(true);
+    const res = await onCreateVehicle({
       customerId: activeCustomer.id,
       modelId: vehModelId,
       registrationNumber: vehReg,
@@ -115,6 +159,7 @@ export function CustomersVehiclesView({
       color: vehColor,
       odometerKm: vehOdo,
     });
+    setSavingVehicle(false);
     if (!res.ok) {
       setVehError(res.error ?? 'Failed to register vehicle.');
       return;
@@ -140,6 +185,7 @@ export function CustomersVehiclesView({
       {/* Left Directory Column */}
       <section className="lg:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col max-h-[340px] lg:max-h-[calc(100vh-196px)]">
         <div className="p-4 border-b border-slate-200 space-y-3">
+          {role === 'SERVICE_DESK' && <button type="button" onClick={() => onSetAddCustomerOpen(true)} className="rounded-md bg-[#007fb2] px-3 py-2 text-sm font-medium text-white">Add Customer</button>}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -202,6 +248,7 @@ export function CustomersVehiclesView({
             <p className="text-sm text-slate-500 max-w-md mx-auto">
               Register a customer to add their Ford vehicles, inspect warranty status, and track complete service history.
             </p>
+            {role !== 'CUSTOMER' && (
             <div className="pt-1">
               <button
                 type="button"
@@ -212,6 +259,7 @@ export function CustomersVehiclesView({
                 Add First Customer
               </button>
             </div>
+            )}
           </div>
         ) : (
           <>
@@ -236,14 +284,32 @@ export function CustomersVehiclesView({
                     )}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setAddVehicleOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-[#0077a8] bg-[#e6f6fc] hover:bg-[#d2eef9] rounded-lg transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Register Vehicle
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {role !== 'CUSTOMER' && onUpdateCustomer && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditCustName(activeCustomer.fullName);
+                        setEditCustPhone(activeCustomer.phone);
+                        setEditCustEmail(activeCustomer.email ?? '');
+                        setEditCustAddress(activeCustomer.address ?? '');
+                        setEditCustError(null);
+                        setEditCustomerOpen(true);
+                      }}
+                      className="px-3 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Edit Customer
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAddVehicleOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-[#0077a8] bg-[#e6f6fc] hover:bg-[#d2eef9] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Register Vehicle
+                  </button>
+                </div>
               </div>
 
               {/* Vehicles Tabs */}
@@ -283,7 +349,27 @@ export function CustomersVehiclesView({
                 {/* Vehicle Specs & Honest Warranty Lookup (F02, F13) */}
                 <div className="bg-white border border-slate-200 rounded-xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">Vehicle Profile</h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">Vehicle Profile</h3>
+                      {role !== 'CUSTOMER' && onUpdateVehicle && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditVehModelId(activeVehicle.modelId);
+                            setEditVehReg(activeVehicle.registrationNumber);
+                            setEditVehVin(activeVehicle.vin ?? '');
+                            setEditVehYear(activeVehicle.year);
+                            setEditVehColor(activeVehicle.color ?? '');
+                            setEditVehOdo(activeVehicle.odometerKm);
+                            setEditVehError(null);
+                            setEditVehicleOpen(true);
+                          }}
+                          className="text-xs font-medium text-[#0077a8] hover:underline"
+                        >
+                          Edit Vehicle
+                        </button>
+                      )}
+                    </div>
                     <dl className="mt-3 space-y-2 text-[13.5px]">
                       <div className="flex justify-between gap-2">
                         <dt className="text-slate-500">Model</dt>
@@ -482,6 +568,7 @@ export function CustomersVehiclesView({
             </button>
             <button
               type="submit"
+              disabled={savingCustomer}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -590,10 +677,225 @@ export function CustomersVehiclesView({
             </button>
             <button
               type="submit"
+              disabled={savingVehicle}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
             >
               <Car className="w-3.5 h-3.5" />
               Save Vehicle
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Customer Modal */}
+      <Modal
+        open={editCustomerOpen}
+        onClose={() => setEditCustomerOpen(false)}
+        title="Edit Customer Details"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!activeCustomer || !onUpdateCustomer || savingEditCust) return;
+            setEditCustError(null);
+            setSavingEditCust(true);
+            const res = await onUpdateCustomer(activeCustomer.id, {
+              fullName: editCustName,
+              phone: editCustPhone,
+              email: editCustEmail,
+              address: editCustAddress,
+            });
+            setSavingEditCust(false);
+            if (!res.ok) {
+              setEditCustError(res.error ?? 'Failed to update customer.');
+              return;
+            }
+            setEditCustomerOpen(false);
+          }}
+          className="space-y-4"
+        >
+          {editCustError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">
+              {editCustError}
+            </div>
+          )}
+          <label className="block space-y-1">
+            <span className="text-[13.5px] font-medium text-slate-700">Full Name</span>
+            <input
+              type="text"
+              value={editCustName}
+              onChange={(e) => setEditCustName(e.target.value)}
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              required
+            />
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Phone Number</span>
+              <input
+                type="tel"
+                value={editCustPhone}
+                onChange={(e) => setEditCustPhone(e.target.value)}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                required
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Email</span>
+              <input
+                type="email"
+                value={editCustEmail}
+                onChange={(e) => setEditCustEmail(e.target.value)}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              />
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-[13.5px] font-medium text-slate-700">Address</span>
+            <input
+              type="text"
+              value={editCustAddress}
+              onChange={(e) => setEditCustAddress(e.target.value)}
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+            />
+          </label>
+          <div className="pt-2 flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setEditCustomerOpen(false)}
+              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingEditCust}
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+            >
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Vehicle Modal */}
+      <Modal
+        open={editVehicleOpen}
+        onClose={() => setEditVehicleOpen(false)}
+        title="Edit Vehicle Details"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!activeVehicle || !onUpdateVehicle || savingEditVeh) return;
+            setEditVehError(null);
+            setSavingEditVeh(true);
+            const res = await onUpdateVehicle(activeVehicle.id, {
+              modelId: editVehModelId,
+              registrationNumber: editVehReg,
+              vin: editVehVin,
+              year: editVehYear,
+              color: editVehColor,
+              odometerKm: editVehOdo,
+            });
+            setSavingEditVeh(false);
+            if (!res.ok) {
+              setEditVehError(res.error ?? 'Failed to update vehicle.');
+              return;
+            }
+            setEditVehicleOpen(false);
+          }}
+          className="space-y-4"
+        >
+          {editVehError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">
+              {editVehError}
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Ford Model</span>
+              <select
+                value={editVehModelId}
+                onChange={(e) => setEditVehModelId(e.target.value)}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              >
+                {db.vehicleModels.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Model Year</span>
+              <input
+                type="number"
+                min={2010}
+                max={2027}
+                value={editVehYear}
+                onChange={(e) => setEditVehYear(Number(e.target.value))}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                required
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Registration Plate</span>
+              <input
+                type="text"
+                value={editVehReg}
+                onChange={(e) => setEditVehReg(e.target.value)}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono uppercase"
+                required
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">VIN</span>
+              <input
+                type="text"
+                value={editVehVin}
+                onChange={(e) => setEditVehVin(e.target.value)}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono uppercase"
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Color</span>
+              <input
+                type="text"
+                value={editVehColor}
+                onChange={(e) => setEditVehColor(e.target.value)}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Odometer (km)</span>
+              <input
+                type="number"
+                min={0}
+                value={editVehOdo}
+                onChange={(e) => setEditVehOdo(Number(e.target.value))}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+              />
+            </label>
+          </div>
+          <div className="pt-2 flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setEditVehicleOpen(false)}
+              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingEditVeh}
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+            >
+              Save Changes
             </button>
           </div>
         </form>

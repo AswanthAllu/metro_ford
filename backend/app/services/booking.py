@@ -20,16 +20,26 @@ class BookingService:
         self._booking_repo = booking_repo
         self._vehicle_repo = vehicle_repo
         self._gs_capacity = gs_capacity
-        self._repair_capacity = repair_capacity
+        self._repair_capacity = min(repair_capacity, 5)
         self._booking_window_days = booking_window_days
 
-    def get_daily_capacity(self, target_date: date) -> dict[str, int]:
-        gs_used = self._booking_repo.count_active_by_date_and_categories(
-            target_date, ("SERVICE", "BOTH")
-        )
-        repair_used = self._booking_repo.count_active_by_date_and_categories(
-            target_date, ("REPAIR", "BOTH")
-        )
+    def get_daily_capacity(
+        self, target_date: date, exclude_booking_id: UUID | None = None
+    ) -> dict[str, int]:
+        try:
+            gs_used = self._booking_repo.count_active_by_date_and_categories(
+                target_date, ("SERVICE", "BOTH"), exclude_booking_id=exclude_booking_id
+            )
+            repair_used = self._booking_repo.count_active_by_date_and_categories(
+                target_date, ("REPAIR", "BOTH"), exclude_booking_id=exclude_booking_id
+            )
+        except TypeError:
+            gs_used = self._booking_repo.count_active_by_date_and_categories(
+                target_date, ("SERVICE", "BOTH")
+            )
+            repair_used = self._booking_repo.count_active_by_date_and_categories(
+                target_date, ("REPAIR", "BOTH")
+            )
         return {
             "general_service_limit": self._gs_capacity,
             "general_service_available": max(0, self._gs_capacity - gs_used),
@@ -77,7 +87,11 @@ class BookingService:
         return True
 
     def _ensure_capacity_for_dates(
-        self, start_date: date, category: str, duration_days: int = 1
+        self,
+        start_date: date,
+        category: str,
+        duration_days: int = 1,
+        exclude_booking_id: UUID | None = None,
     ) -> list[tuple[date, str]]:
         allocations: list[tuple[date, str]] = []
         alloc_cat = "GENERAL" if category == "SERVICE" else "REPAIR"
@@ -87,7 +101,7 @@ class BookingService:
             if hasattr(self._booking_repo, "acquire_capacity_lock"):
                 self._booking_repo.acquire_capacity_lock(day)
 
-            cap = self.get_daily_capacity(day)
+            cap = self.get_daily_capacity(day, exclude_booking_id=exclude_booking_id)
             if category in ("SERVICE", "BOTH") and cap["general_service_available"] <= 0:
                 alts = self.suggest_alternative_dates(start_date, category, duration_days)
                 alt_msg = f" Suggested available dates: {', '.join(alts)}." if alts else ""
@@ -155,7 +169,20 @@ class BookingService:
 
         service_type = self._booking_repo.get_service_type(service_type_id)
         category = service_type.category if service_type is not None else "SERVICE"
+        if category == "BOTH":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Service Plus bookings must be created through the approved conversion workflow.",
+            )
         effective_days = 1 if category == "SERVICE" else max(1, duration_days)
+        requested_dates = [booking_date.date() + timedelta(days=offset) for offset in range(effective_days)]
+        if hasattr(self._booking_repo, "has_overlapping_booking") and self._booking_repo.has_overlapping_booking(
+            vehicle_id, requested_dates
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This vehicle already has an active booking on one or more of the selected dates.",
+            )
 
         allocations = self._ensure_capacity_for_dates(
             booking_date.date(), category, effective_days
@@ -214,8 +241,16 @@ class BookingService:
         service_type = self._booking_repo.get_service_type(booking.service_type_id)
         category = service_type.category if service_type is not None else "SERVICE"
         duration_days = getattr(booking, "duration_days", 1) or 1
+        requested_dates = [new_booking_date.date() + timedelta(days=offset) for offset in range(duration_days)]
+        if hasattr(self._booking_repo, "has_overlapping_booking") and self._booking_repo.has_overlapping_booking(
+            booking.vehicle_id, requested_dates, exclude_booking_id=booking.id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This vehicle already has another active booking on one or more of the selected dates.",
+            )
         allocations = self._ensure_capacity_for_dates(
-            new_booking_date.date(), category, duration_days
+            new_booking_date.date(), category, duration_days, exclude_booking_id=booking.id
         )
         try:
             return self._booking_repo.update_booking_date(

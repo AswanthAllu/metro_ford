@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.agents.booking_agent import BookingAgent
@@ -173,13 +173,18 @@ class StaffChatCreateRequest(BaseModel):
 @staff_chat_router.get("/messages")
 def list_staff_chat_messages(
     channel: str = Query(default="WORKSHOP_GENERAL"),
-    _actor: AuthenticatedActor = Depends(require_permission("chat.staff")),
+    actor: AuthenticatedActor = Depends(require_permission("chat.staff")),
     session: Session = Depends(get_session),
 ) -> dict:
     rows = session.execute(
         select(StaffChatMessage, User)
         .join(User, StaffChatMessage.sender_user_id == User.id)
         .where(StaffChatMessage.channel == channel)
+        .where(or_(
+            StaffChatMessage.recipient_user_id.is_(None),
+            StaffChatMessage.sender_user_id == actor.id,
+            StaffChatMessage.recipient_user_id == actor.id,
+        ))
         .order_by(StaffChatMessage.created_at.asc())
     ).all()
     return {

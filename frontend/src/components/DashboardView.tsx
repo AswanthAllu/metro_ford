@@ -1,4 +1,6 @@
 import { ArrowRight, CalendarCheck2, CheckSquare, MessageSquare, Package, Wrench } from 'lucide-react';
+import { apiRequest } from '../services/apiClient';
+import { BackendProposal } from '../services/workspaceSync';
 import {
   DealerDatabase,
   NavSection,
@@ -27,8 +29,10 @@ import {
 interface DashboardViewProps {
   db: DealerDatabase;
   role: UserRole;
+  proposals?: BackendProposal[];
+  onWorkspaceRefresh?: () => Promise<void>;
+  onToast?: (msg: string, tone?: 'success' | 'error') => void;
   selectedTechnicianId: string;
-  onSelectTechnician: (techId: string) => void;
   onNavigate: (section: NavSection) => void;
   onOpenNewBooking: () => void;
   onOpenCheckIn: (bookingId: string) => void;
@@ -39,8 +43,10 @@ interface DashboardViewProps {
 export function DashboardView({
   db,
   role,
+  proposals = [],
+  onWorkspaceRefresh,
+  onToast,
   selectedTechnicianId,
-  onSelectTechnician,
   onNavigate,
   onOpenNewBooking,
   onOpenCheckIn,
@@ -133,6 +139,72 @@ export function DashboardView({
             );
           })}
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <KpiCard label="My Vehicles" value={String(db.vehicles.length)} meta="Registered Ford vehicles" />
+          <KpiCard label="My Bookings" value={String(db.bookings.length)} meta="Upcoming & past bookings" />
+          <KpiCard label="Service History" value={String(db.serviceRecords.filter((s) => s.status === 'COMPLETED').length)} meta="Completed services" />
+        </div>
+
+        {proposals.filter((p) => p.manager_status === 'APPROVED' && p.customer_status === 'PENDING').length > 0 && (
+          <div className="bg-white border border-amber-200 rounded-xl p-6 space-y-3">
+            <h3 className="font-display text-[15.5px] font-semibold text-[#0D416B]">
+              Repair Proposals Awaiting Your Approval
+            </h3>
+            <div className="divide-y divide-slate-100">
+              {proposals
+                .filter((p) => p.manager_status === 'APPROVED' && p.customer_status === 'PENDING')
+                .map((prop) => (
+                  <div key={prop.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-medium text-[#1b2430]">
+                        Revision #{prop.revision_no} · Estimated Total: {formatCurrency(prop.estimated_total)}
+                      </div>
+                      <div className="text-xs text-slate-500">Manager Approved · Awaiting Customer Decision</div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void apiRequest(`/api/proposals/${prop.id}/decision`, {
+                            method: 'POST',
+                            body: JSON.stringify({ decision: 'APPROVED' }),
+                          }).then(async (r) => {
+                            if (!r.ok) onToast?.(r.error ?? 'Failed to approve proposal.', 'error');
+                            else {
+                              onToast?.('Repair proposal approved.');
+                              await onWorkspaceRefresh?.();
+                            }
+                          });
+                        }}
+                        className="px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg"
+                      >
+                        Approve Proposal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void apiRequest(`/api/proposals/${prop.id}/decision`, {
+                            method: 'POST',
+                            body: JSON.stringify({ decision: 'REJECTED' }),
+                          }).then(async (r) => {
+                            if (!r.ok) onToast?.(r.error ?? 'Failed to reject proposal.', 'error');
+                            else {
+                              onToast?.('Repair proposal rejected.');
+                              await onWorkspaceRefresh?.();
+                            }
+                          });
+                        }}
+                        className="px-3 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-lg"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
 
         <div className="bg-white border border-slate-200 rounded-xl p-6">
           <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">Supported Ford Models</h3>
@@ -249,7 +321,7 @@ export function DashboardView({
   }
 
   if (role === 'TECHNICIAN') {
-    const activeTech = db.technicians.find((t) => t.id === selectedTechnicianId) ?? db.technicians[0];
+    const activeTech = db.technicians.find((t) => t.id === selectedTechnicianId);
     if (!activeTech) {
       return (
         <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-10 text-center space-y-3">
@@ -280,20 +352,6 @@ export function DashboardView({
             <p className="text-[13.5px] text-slate-500">Active Technician Station</p>
             <h2 className="text-lg font-semibold text-[#1b2430] mt-0.5">{activeTech.name} · {activeTech.bayNumber}</h2>
           </div>
-          <label className="flex items-center gap-2 text-[13.5px] text-slate-600">
-            <span className="whitespace-nowrap">Switch technician</span>
-            <select
-              value={activeTech.id}
-              onChange={(e) => onSelectTechnician(e.target.value)}
-              className="px-3 py-2 text-[13.5px] font-medium text-[#1b2430] bg-white border border-slate-200 rounded-lg"
-            >
-              {db.technicians.map((tech) => (
-                <option key={tech.id} value={tech.id}>
-                  {tech.name} ({tech.roleGroup === 'GENERAL' ? 'General' : 'Repair'})
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

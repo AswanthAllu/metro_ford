@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, Search } from 'lucide-react';
 import {
   ALLOWED_BOOKING_TRANSITIONS,
@@ -6,17 +6,20 @@ import {
   DealerDatabase,
   STATUS_LABELS,
   ServiceType,
+  UserRole,
 } from '../types/dealer';
 import {
   formatShortDate,
   getBookingWindowDates,
-  getDailyCapacity,
 } from '../services/dealerStore';
+import { apiRequest } from '../services/apiClient';
 import { Modal } from './ui/Modal';
 import { bookingStatusTextClass } from './ui/statusStyles';
+import { dealerApi } from '../services/api';
 
 interface BookingsViewProps {
   db: DealerDatabase;
+  role: UserRole;
   onCreateBooking: (input: {
     customerId: string;
     vehicleId: string;
@@ -25,20 +28,32 @@ interface BookingsViewProps {
     durationDays: number;
     requestedServiceSummary: string;
     source: 'STAFF' | 'AI_ASSISTANT';
-  }) => { ok: boolean; error?: string; suggestedStartDate?: string };
+  }) => Promise<{ ok: boolean; error?: string; suggestedStartDate?: string }>;
   onTransitionStatus: (bookingId: string, nextStatus: BookingStatus) => void;
   onOpenCheckIn: (bookingId: string) => void;
   onOpenServiceRecord: (serviceRecordId: string) => void;
+  onWorkspaceRefresh?: () => Promise<void>;
+  onToast?: (msg: string, tone?: 'success' | 'error') => void;
   newBookingOpen: boolean;
   onSetNewBookingOpen: (open: boolean) => void;
 }
 
+interface Capacity {
+  general_service_limit: number;
+  general_service_available: number;
+  repair_limit: number;
+  repair_available: number;
+}
+
 export function BookingsView({
   db,
+  role,
   onCreateBooking,
   onTransitionStatus,
   onOpenCheckIn,
   onOpenServiceRecord,
+  onWorkspaceRefresh,
+  onToast,
   newBookingOpen,
   onSetNewBookingOpen,
 }: BookingsViewProps) {
@@ -56,7 +71,29 @@ export function BookingsView({
   const [durationDays, setDurationDays] = useState(1);
   const [summary, setSummary] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [capacities, setCapacities] = useState<Record<string, Capacity>>({});
+  const [capacityError, setCapacityError] = useState(false);
   const [suggestedDate, setSuggestedDate] = useState<string | undefined>(undefined);
+  const [rescheduleBookingId, setRescheduleBookingId] = useState<string | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState(windowDates[0]);
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const [receptionServiceRecordId, setReceptionServiceRecordId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all(windowDates.map(async (date) => ({
+      date,
+      result: await apiRequest<Capacity>(`/api/bookings/capacity?booking_date=${date}`),
+    }))).then((results) => {
+      if (!active) return;
+      const available: Record<string, Capacity> = {};
+      for (const { date, result } of results) if (result.ok && result.data) available[date] = result.data;
+      setCapacities(available);
+      setCapacityError(results.some(({ result }) => !result.ok || !result.data));
+    });
+    return () => { active = false; };
+  }, [windowDates.join(','), db.bookings]);
 
   const effectiveCustomerId = db.customers.some((c) => c.id === customerId)
     ? customerId
@@ -92,8 +129,9 @@ export function BookingsView({
     });
   }, [db, search, statusFilter, dateFilter, typeFilter]);
 
-  const handleBookingSubmit = (e: React.FormEvent) => {
+  const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError(null);
     setSuggestedDate(undefined);
 
@@ -102,7 +140,8 @@ export function BookingsView({
       return;
     }
 
-    const res = onCreateBooking({
+    setSubmitting(true);
+    const res = await onCreateBooking({
       customerId: effectiveCustomerId,
       vehicleId: effectiveVehicleId,
       serviceType,
@@ -111,6 +150,7 @@ export function BookingsView({
       requestedServiceSummary: summary,
       source: 'STAFF',
     });
+    setSubmitting(false);
 
     if (!res.ok) {
       setFormError(res.error ?? 'Could not create booking.');
@@ -125,10 +165,10 @@ export function BookingsView({
 
   return (
     <div className="space-y-6">
-      {/* Live Daily Capacity Strip (F04) */}
+      {capacityError && <p role="alert" className="text-sm text-red-700">Some booking availability could not be loaded.</p>}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {windowDates.map((date) => {
-          const cap = getDailyCapacity(db, date);
+          const cap = capacities[date];
           const isSelected = dateFilter === date;
           return (
             <button
@@ -143,35 +183,9 @@ export function BookingsView({
                 <span className="text-[13.5px] font-medium text-[#1b2430]">{formatShortDate(date)}</span>
                 {isSelected && <span className="text-[12.5px] font-medium text-[#0077a8]">Filtered</span>}
               </div>
-              <div className="mt-3 space-y-2">
-                <div>
-                  <div className="flex justify-between text-[13.5px]">
-                    <span className="text-slate-500">General</span>
-                    <span className="font-mono tabular-nums text-[#1b2430] font-medium">
-                      {cap.generalRemaining} left · {cap.generalReserved}/{cap.generalCapacity}
-                    </span>
-                  </div>
-                  <div className="h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${cap.generalRemaining === 0 ? 'bg-red-600' : 'bg-[#007fb2]'}`}
-                      style={{ width: `${Math.min(100, (cap.generalReserved / cap.generalCapacity) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between text-[13.5px]">
-                    <span className="text-slate-500">Repair</span>
-                    <span className={`font-mono tabular-nums font-medium ${cap.repairRemaining === 0 ? 'text-red-700' : 'text-[#1b2430]'}`}>
-                      {cap.repairRemaining === 0 ? 'Full' : `${cap.repairRemaining} left`} · {cap.repairReserved}/{cap.repairCapacity}
-                    </span>
-                  </div>
-                  <div className="h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${cap.repairRemaining === 0 ? 'bg-red-600' : 'bg-[#00aae7]'}`}
-                      style={{ width: `${Math.min(100, (cap.repairReserved / cap.repairCapacity) * 100)}%` }}
-                    />
-                  </div>
-                </div>
+              <div className="mt-3 space-y-2 text-sm text-slate-600">
+                <p>General: {cap ? `${cap.general_service_available} / ${cap.general_service_limit} available` : 'Unavailable'}</p>
+                <p>Repair: {cap ? `${cap.repair_available} / ${cap.repair_limit} available` : 'Unavailable'}</p>
               </div>
             </button>
           );
@@ -193,6 +207,7 @@ export function BookingsView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => onSetNewBookingOpen(true)} className="rounded-md bg-[#007fb2] px-3 py-2 text-sm font-medium text-white hover:bg-[#006891]">New Booking</button>
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
@@ -277,7 +292,10 @@ export function BookingsView({
                       </td>
                       <td className="py-3 px-4 font-mono tabular-nums text-[13.5px] text-slate-600 whitespace-nowrap">
                         {bk.startDate}
-                        {bk.durationDays > 1 && <span className="text-slate-400"> · {bk.durationDays}d</span>}
+                        {!bk.isServicePlus && bk.durationDays > 1 && <span className="text-slate-400"> · {bk.durationDays}d</span>}
+                        {bk.isServicePlus && <div className="text-xs text-slate-500">
+                          Repair from {bk.repairStartDate ?? 'unavailable'} · {bk.durationDays}d
+                        </div>}
                       </td>
                       <td className="py-3 px-4">
                         <div className="text-[13.5px] font-medium text-[#1b2430]">{cust?.fullName}</div>
@@ -289,7 +307,7 @@ export function BookingsView({
                         </div>
                       </td>
                       <td className="py-3 px-4 text-[13.5px] text-slate-600 whitespace-nowrap">
-                        <div>{bk.serviceType === 'GENERAL' ? 'General Service' : 'Repair'}</div>
+                        <div>{bk.isServicePlus ? 'General Service + Repair' : bk.serviceType === 'GENERAL' ? 'General Service' : 'Repair'}</div>
                         <div className="text-[12.5px] text-slate-400">
                           {bk.source === 'AI_ASSISTANT' ? 'AI Assistant' : 'Staff Desk'}
                         </div>
@@ -301,7 +319,7 @@ export function BookingsView({
                       </td>
                       <td className="py-3 px-6 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-3">
-                          {bk.status === 'CONFIRMED' && (
+                          {role === 'SERVICE_DESK' && bk.status === 'CONFIRMED' && (
                             <button
                               type="button"
                               onClick={() => onOpenCheckIn(bk.id)}
@@ -310,7 +328,38 @@ export function BookingsView({
                               Check In
                             </button>
                           )}
-                          {sr && (
+                          {bk.status === 'CONFIRMED' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRescheduleBookingId(bk.id);
+                                setRescheduleDate(bk.startDate);
+                                setRescheduleError(null);
+                              }}
+                              className="text-[13.5px] font-medium text-slate-700 hover:underline"
+                            >
+                              Reschedule
+                            </button>
+                          )}
+                          {sr && role === 'CUSTOMER' && (
+                            <button
+                              type="button"
+                              onClick={() => setReceptionServiceRecordId(sr.id)}
+                              className="text-[13.5px] font-medium text-[#0077a8] hover:underline"
+                            >
+                              Service Progress
+                            </button>
+                          )}
+                          {sr && role === 'SERVICE_DESK' && (
+                            <button
+                              type="button"
+                              onClick={() => setReceptionServiceRecordId(sr.id)}
+                              className="text-[13.5px] font-medium text-slate-700 hover:underline"
+                            >
+                              Reception Details
+                            </button>
+                          )}
+                          {sr && role !== 'CUSTOMER' && role !== 'SERVICE_DESK' && (
                             <button
                               type="button"
                               onClick={() => onOpenServiceRecord(sr.id)}
@@ -430,8 +479,8 @@ export function BookingsView({
                 }}
                 className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
               >
-                <option value="GENERAL">General Service (20/day)</option>
-                <option value="REPAIR">Repair (5/day)</option>
+                <option value="GENERAL">General Service</option>
+                <option value="REPAIR">Repair</option>
               </select>
             </label>
 
@@ -443,11 +492,11 @@ export function BookingsView({
                 className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
               >
                 {windowDates.map((date) => {
-                  const cap = getDailyCapacity(db, date);
-                  const rem = serviceType === 'GENERAL' ? cap.generalRemaining : cap.repairRemaining;
+                  const cap = capacities[date];
+                  const rem = cap ? (serviceType === 'GENERAL' ? cap.general_service_available : cap.repair_available) : undefined;
                   return (
                     <option key={date} value={date}>
-                      {date} ({rem === 0 ? 'Full' : `${rem} left`})
+                      {date} ({rem === undefined ? 'availability unavailable' : rem === 0 ? 'Full' : `${rem} left`})
                     </option>
                   );
                 })}
@@ -495,13 +544,146 @@ export function BookingsView({
             </button>
             <button
               type="submit"
+              disabled={submitting}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891] transition-colors"
             >
               <CalendarPlus className="w-3.5 h-3.5" />
-              Confirm Booking
+              {submitting ? 'Saving...' : 'Confirm Booking'}
             </button>
           </div>
         </form>
+      </Modal>
+      <Modal
+        open={Boolean(rescheduleBookingId)}
+        onClose={() => setRescheduleBookingId(null)}
+        title="Reschedule Booking"
+        subtitle="Select a new date within the 3-day booking window"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!rescheduleBookingId) return;
+            setRescheduleError(null);
+            void dealerApi
+              .rescheduleBooking(rescheduleBookingId, `${rescheduleDate}T10:00:00`)
+              .then(async (res) => {
+                if (!res.ok) {
+                  setRescheduleError(res.error ?? 'Could not reschedule booking.');
+                  return;
+                }
+                setRescheduleBookingId(null);
+                await onWorkspaceRefresh?.();
+                onToast?.('Booking rescheduled.');
+              });
+          }}
+          className="space-y-4"
+        >
+          {rescheduleError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">
+              {rescheduleError}
+            </div>
+          )}
+          <label className="block space-y-1">
+            <span className="text-[13.5px] font-medium text-slate-700">New Date</span>
+            <select
+              value={rescheduleDate}
+              onChange={(e) => setRescheduleDate(e.target.value)}
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+            >
+              {windowDates.map((d) => {
+                const cap = capacities[d];
+                return (
+                  <option key={d} value={d}>
+                    {formatShortDate(d)} ({d}){cap ? ` · GS ${cap.general_service_available} / Repair ${cap.repair_available}` : ''}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setRescheduleBookingId(null)}
+              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+            >
+              Confirm Reschedule
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(receptionServiceRecordId)}
+        onClose={() => setReceptionServiceRecordId(null)}
+        title={role === 'CUSTOMER' ? 'Service & Check-In Progress' : 'Reception Check-In Summary'}
+        subtitle={
+          role === 'CUSTOMER'
+            ? 'Live check-in, workshop inspection, and repair conversion status.'
+            : 'Check-in details recorded at reception. Workshop inspection is handled by the Service Manager.'
+        }
+      >
+        {(() => {
+          const sr = db.serviceRecords.find((s) => s.id === receptionServiceRecordId);
+          if (!sr) return null;
+          const bk = db.bookings.find((b) => b.id === sr.bookingId);
+          const veh = db.vehicles.find((v) => v.id === sr.vehicleId);
+          return (
+            <dl className="space-y-2.5 text-[13.5px]">
+              <div className="flex justify-between gap-4">
+                <dt className="text-slate-500">Booking #</dt>
+                <dd className="font-mono font-medium text-[#1b2430]">{bk?.bookingNumber ?? sr.bookingId}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-slate-500">Vehicle Plate</dt>
+                <dd className="font-mono text-[#1b2430]">{veh?.registrationNumber ?? '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-slate-500">Check-In Odometer</dt>
+                <dd className="font-mono text-[#1b2430]">{sr.odometerKm.toLocaleString()} km</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-slate-500">Service Stage</dt>
+                <dd className="font-medium text-sky-700">{sr.status.replace('_', ' ')}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-slate-500">Repair Plan</dt>
+                <dd className="font-medium text-[#1b2430]">
+                  {bk?.isServicePlus
+                    ? `Service Plus · Repair from ${bk.repairStartDate ?? 'scheduled'} (${bk.durationDays}d)`
+                    : sr.repairPlanStatus.replaceAll('_', ' ')}
+                </dd>
+              </div>
+              <div className="pt-2 border-t border-slate-100">
+                <dt className="text-slate-500 mb-1">Reported Concern</dt>
+                <dd className="text-[#1b2430]">{sr.reportedConcern || '—'}</dd>
+              </div>
+              {sr.inspection && (
+                <div>
+                  <dt className="text-slate-500 mb-1">Confirmed Inspection Findings</dt>
+                  <dd className="text-slate-700">{sr.inspection.issueDescription || '—'}</dd>
+                </div>
+              )}
+              {sr.workSummary && (
+                <div>
+                  <dt className="text-slate-500 mb-1">Completed Work Summary</dt>
+                  <dd className="text-emerald-800">{sr.workSummary}</dd>
+                </div>
+              )}
+              {role !== 'CUSTOMER' && sr.initialNotes && (
+                <div>
+                  <dt className="text-slate-500 mb-1">Reception Notes</dt>
+                  <dd className="text-slate-700">{sr.initialNotes}</dd>
+                </div>
+              )}
+            </dl>
+          );
+        })()}
       </Modal>
     </div>
   );

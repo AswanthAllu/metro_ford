@@ -123,20 +123,24 @@ def test_booking_window_capacity_and_multiday_repair() -> None:
     except HTTPException as exc:
         assert exc.status_code == 422
 
-    # Day +2: fill 20 GS slots, 21st rejected (409)
+    # Day +2: fill 20 GS slots across distinct vehicles, 21st rejected (409)
+    all_vehicles = session.scalars(select(Vehicle)).all()
+    assert len(all_vehicles) >= 22
     day2 = datetime.combine(date.today() + timedelta(days=2), datetime.min.time()).replace(hour=10)
     for i in range(20):
+        v_i = all_vehicles[i]
         svc.create_booking(
-            customer_id=cust.id,
-            vehicle_id=veh.id,
+            customer_id=v_i.customer_id,
+            vehicle_id=v_i.id,
             service_type_id=gs_type.id,
             booking_date=day2,
             customer_concern=f"GS {i}",
         )
     try:
+        v_20 = all_vehicles[20]
         svc.create_booking(
-            customer_id=cust.id,
-            vehicle_id=veh.id,
+            customer_id=v_20.customer_id,
+            vehicle_id=v_20.id,
             service_type_id=gs_type.id,
             booking_date=day2,
             customer_concern="GS 21",
@@ -146,9 +150,10 @@ def test_booking_window_capacity_and_multiday_repair() -> None:
         assert exc.status_code == 409
 
     # Multi-day repair (2 days starting day +2) occupies both day+2 and day+3
+    v_rep = all_vehicles[21]
     b_multi = svc.create_booking(
-        customer_id=cust.id,
-        vehicle_id=veh.id,
+        customer_id=v_rep.customer_id,
+        vehicle_id=v_rep.id,
         service_type_id=rep_type.id,
         booking_date=day2,
         customer_concern="2-day engine repair",

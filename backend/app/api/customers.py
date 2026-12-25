@@ -173,7 +173,7 @@ def get_my_notifications(
     return [
         NotificationItem(
             booking_id=b.id,
-            message=f"Booking {b.id} is currently {b.status}.",
+            message=f"Booking {b.booking_number or str(b.id)[:8].upper()} is currently {b.status.replace('_', ' ')}.",
             booking_date=b.booking_date,
         )
         for b in bookings

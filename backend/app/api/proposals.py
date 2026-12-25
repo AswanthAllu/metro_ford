@@ -86,7 +86,23 @@ def decide_proposal(
     session: Session = Depends(get_session),
 ) -> ProposalResponse:
     proposal = _get_owned_proposal(session, proposal_id, current_customer.id)
-    if proposal.manager_status != "APPROVED":
+    order = session.scalar(
+        select(ServiceOrder).where(ServiceOrder.id == proposal.service_order_id).with_for_update()
+    )
+    proposal = session.scalar(
+        select(RepairProposal).where(RepairProposal.id == proposal.id)
+        .with_for_update().execution_options(populate_existing=True)
+    )
+    latest_id = session.scalar(
+        select(RepairProposal.id).where(RepairProposal.service_order_id == order.id)
+        .order_by(RepairProposal.revision_no.desc()).limit(1)
+    )
+    if proposal.id != latest_id or proposal.customer_status != "PENDING" or order.status == "COMPLETED":
+        raise HTTPException(status_code=409, detail="This proposal is no longer awaiting a customer decision.")
+    if order.service_type == "GENERAL":
+        if proposal.manager_status != "PENDING":
+            raise HTTPException(status_code=409, detail="This proposal is no longer awaiting a customer decision.")
+    elif proposal.manager_status != "APPROVED":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Proposal must be approved by a manager before customer decision.",

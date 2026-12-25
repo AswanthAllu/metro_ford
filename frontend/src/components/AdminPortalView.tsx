@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
-  Building2,
+  FileText,
   Key,
   LayoutDashboard,
+  Lock,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -14,8 +15,9 @@ import {
 } from 'lucide-react';
 import { Modal } from './ui/Modal';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../services/apiClient';
 
-type AdminTab = 'dashboard' | 'users' | 'roles' | 'permissions' | 'branches' | 'audit' | 'settings';
+type AdminTab = 'dashboard' | 'users' | 'roles' | 'permissions' | 'audit' | 'settings';
 
 interface AdminUser {
   id: string;
@@ -29,6 +31,10 @@ interface AdminUser {
   employeeCode: string | null;
   department: string | null;
   designation: string | null;
+  bayNumber?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  lastLoginAt?: string | null;
   roles: Array<{ id: string; code: string; name: string }>;
 }
 
@@ -37,6 +43,7 @@ interface AdminRole {
   code: string;
   name: string;
   description: string;
+  accessScope?: string;
   isSystem: boolean;
   isActive: boolean;
   permissionCount: number;
@@ -49,96 +56,116 @@ interface PermissionDef {
   module: string;
   action: string;
   description: string;
+  accessScope?: string;
+  enabled?: boolean;
 }
 
-interface BranchRow {
+interface AuditLogRow {
   id: string;
-  code: string;
-  name: string;
-  city: string;
-  address: string;
-  phone: string;
-  is_active: number;
-  general_daily_capacity: number;
+  actor_name: string;
+  actor_email: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  reason?: string | null;
+  created_at: string;
+}
+
+interface SystemSettingsDto {
+  gs_daily_capacity: number;
   repair_daily_capacity: number;
   booking_window_days: number;
-  employee_count: number;
+  supported_repair_durations: number[];
+  operational_notifications_enabled: boolean;
 }
 
 export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'success' | 'error') => void }) {
   const { user: currentUser } = useAuth();
   const [tab, setTab] = useState<AdminTab>('dashboard');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [metrics, setMetrics] = useState<Record<string, number>>({});
-  const [recentRoleChanges, setRecentRoleChanges] = useState<Array<Record<string, unknown>>>([]);
-  const [recentActivities, setRecentActivities] = useState<Array<Record<string, unknown>>>([]);
+  const [recentActivities, setRecentActivities] = useState<AuditLogRow[]>([]);
+  const [securityAlerts, setSecurityAlerts] = useState<AuditLogRow[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [roles, setRoles] = useState<AdminRole[]>([]);
   const [permissions, setPermissions] = useState<PermissionDef[]>([]);
-  const [branches, setBranches] = useState<BranchRow[]>([]);
-  const [auditLogs, setAuditLogs] = useState<Array<Record<string, unknown>>>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
+  const [settings, setSettings] = useState<SystemSettingsDto | null>(null);
+  const [savingSettings, setSavingSettings] = useState(false);
 
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
-  const [branchFilter, setBranchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
+  // Create staff modal
   const [createUserOpen, setCreateUserOpen] = useState(false);
   const [empName, setEmpName] = useState('');
-  const [empCode, setEmpCode] = useState('');
+  const [empUsername, setEmpUsername] = useState('');
   const [empEmail, setEmpEmail] = useState('');
   const [empPhone, setEmpPhone] = useState('');
-  const [empDept, setEmpDept] = useState('Workshop');
-  const [empDesig, setEmpDesig] = useState('');
-  const [empBranchId, setEmpBranchId] = useState('branch_main');
-  const [empRoleId, setEmpRoleId] = useState('role_inventory_manager');
-  const [empStatus, setEmpStatus] = useState<'INVITED' | 'ACTIVE'>('INVITED');
+  const [empRoleId, setEmpRoleId] = useState('role_service_desk');
+  const [empStatus, setEmpStatus] = useState<'INVITED' | 'ACTIVE'>('ACTIVE');
   const [empInitPwd, setEmpInitPwd] = useState('');
   const [createdInviteToken, setCreatedInviteToken] = useState<string | null>(null);
 
+  // Edit staff modal
+  const [editUser, setEditUser] = useState<AdminUser | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editUsername, setEditUsername] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editBay, setEditBay] = useState('');
+
+  // Reset password modal
+  const [resetUser, setResetUser] = useState<AdminUser | null>(null);
+  const [resetPwd, setResetPwd] = useState('');
+  const [resetReason, setResetReason] = useState('');
+
+  // Confirm status toggle modal
+  const [confirmToggleUser, setConfirmToggleUser] = useState<AdminUser | null>(null);
+
+  // Change role modal
   const [changeRoleUser, setChangeRoleUser] = useState<AdminUser | null>(null);
   const [nextRoleId, setNextRoleId] = useState('');
   const [nextRolePerms, setNextRolePerms] = useState<string[]>([]);
   const [changeRoleReason, setChangeRoleReason] = useState('');
 
-  const [createRoleOpen, setCreateRoleOpen] = useState(false);
-  const [newRoleCode, setNewRoleCode] = useState('');
-  const [newRoleName, setNewRoleName] = useState('');
-  const [newRoleDesc, setNewRoleDesc] = useState('');
-
+  // Permission overview
   const [matrixRoleId, setMatrixRoleId] = useState('role_service_manager');
   const [matrixRolePerms, setMatrixRolePerms] = useState<string[]>([]);
 
-  const [createBranchOpen, setCreateBranchOpen] = useState(false);
-  const [brCode, setBrCode] = useState('');
-  const [brName, setBrName] = useState('');
-  const [brCity, setBrCity] = useState('');
-  const [brAddress, setBrAddress] = useState('');
-  const [brPhone, setBrPhone] = useState('');
-
   const loadAdminData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      const [dashRes, usersRes, rolesRes, permsRes, branchesRes, auditRes] = await Promise.all([
-        fetch('/api/admin/dashboard', { credentials: 'include' }),
-        fetch('/api/admin/users', { credentials: 'include' }),
-        fetch('/api/admin/roles', { credentials: 'include' }),
-        fetch('/api/admin/permissions', { credentials: 'include' }),
-        fetch('/api/admin/branches', { credentials: 'include' }),
-        fetch('/api/admin/audit-logs', { credentials: 'include' }),
+      const [dashRes, usersRes, rolesRes, permsRes, auditRes, settingsRes] = await Promise.all([
+        apiRequest<{
+          metrics: Record<string, number>;
+          recentActivities: AuditLogRow[];
+          securityAlerts: AuditLogRow[];
+        }>('/api/admin/dashboard'),
+        apiRequest<AdminUser[]>('/api/admin/users'),
+        apiRequest<AdminRole[]>('/api/admin/roles'),
+        apiRequest<PermissionDef[]>('/api/admin/permissions'),
+        apiRequest<AuditLogRow[]>('/api/admin/audit-logs'),
+        apiRequest<SystemSettingsDto>('/api/admin/settings'),
       ]);
-      if (dashRes.ok) {
-        const d = await dashRes.json();
-        setMetrics(d.data.metrics ?? {});
-        setRecentRoleChanges(d.data.recentRoleChanges ?? []);
-        setRecentActivities(d.data.recentActivities ?? []);
+      if ([dashRes, usersRes, rolesRes, permsRes, auditRes, settingsRes].some((r) => !r.ok)) {
+        setLoadError('Some administration data could not be loaded.');
       }
-      if (usersRes.ok) setUsers((await usersRes.json()).data ?? []);
-      if (rolesRes.ok) setRoles((await rolesRes.json()).data ?? []);
-      if (permsRes.ok) setPermissions((await permsRes.json()).data ?? []);
-      if (branchesRes.ok) setBranches((await branchesRes.json()).data ?? []);
-      if (auditRes.ok) setAuditLogs((await auditRes.json()).data ?? []);
+      if (dashRes.ok && dashRes.data) {
+        setMetrics(dashRes.data.metrics ?? {});
+        setRecentActivities(dashRes.data.recentActivities ?? []);
+        setSecurityAlerts(dashRes.data.securityAlerts ?? []);
+      }
+      if (usersRes.ok && usersRes.data) setUsers(usersRes.data);
+      if (rolesRes.ok && rolesRes.data) setRoles(rolesRes.data);
+      if (permsRes.ok && permsRes.data) setPermissions(permsRes.data);
+      if (auditRes.ok && auditRes.data) setAuditLogs(auditRes.data);
+      if (settingsRes.ok && settingsRes.data) setSettings(settingsRes.data);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Unable to load administration data.');
     } finally {
       setLoading(false);
     }
@@ -150,28 +177,36 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
 
   useEffect(() => {
     if (!matrixRoleId) return;
-    fetch(`/api/admin/roles/${matrixRoleId}/permissions`, { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : { data: [] }))
-      .then((j) => setMatrixRolePerms(j.data ?? []));
+    let active = true;
+    setMatrixRolePerms([]);
+    void apiRequest<string[]>(`/api/admin/roles/${matrixRoleId}/permissions`).then((result) => {
+      if (!active) return;
+      if (result.ok && result.data) setMatrixRolePerms(result.data);
+    });
+    return () => { active = false; };
   }, [matrixRoleId]);
 
   useEffect(() => {
     if (!nextRoleId) return;
-    fetch(`/api/admin/roles/${nextRoleId}/permissions`, { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : { data: [] }))
-      .then((j) => setNextRolePerms(j.data ?? []));
+    let active = true;
+    setNextRolePerms([]);
+    void apiRequest<string[]>(`/api/admin/roles/${nextRoleId}/permissions`).then((result) => {
+      if (!active) return;
+      if (result.ok && result.data) setNextRolePerms(result.data);
+    });
+    return () => { active = false; };
   }, [nextRoleId]);
 
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
     return users.filter((u) => {
       if (roleFilter && !u.roles.some((r) => r.code === roleFilter)) return false;
-      if (branchFilter && u.branchId !== branchFilter) return false;
       if (statusFilter && u.status !== statusFilter) return false;
       if (!q) return true;
-      return `${u.fullName} ${u.email} ${u.employeeCode ?? ''} ${u.phone}`.toLowerCase().includes(q);
+      const roleText = u.roles.map((r) => `${r.code} ${r.name}`).join(' ');
+      return `${u.fullName} ${u.username} ${u.email} ${u.employeeCode ?? ''} ${roleText}`.toLowerCase().includes(q);
     });
-  }, [users, userSearch, roleFilter, branchFilter, statusFilter]);
+  }, [users, userSearch, roleFilter, statusFilter]);
 
   const permissionModules = useMemo(() => {
     const map = new Map<string, PermissionDef[]>();
@@ -185,148 +220,142 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
 
   const handleCreateEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch('/api/admin/users', {
+    const result = await apiRequest<{ invitationToken?: string }>('/api/admin/users', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({
         fullName: empName,
-        employeeCode: empCode,
+        username: empUsername || undefined,
         email: empEmail,
         phone: empPhone,
-        department: empDept,
-        designation: empDesig,
-        branchId: empBranchId,
         roleId: empRoleId,
         status: empStatus,
         initialPassword: empStatus === 'ACTIVE' ? empInitPwd : undefined,
       }),
     });
-    const json = await res.json();
-    if (!res.ok) {
-      onToast(json?.error ?? 'Failed to create employee.', 'error');
+    if (!result.ok) {
+      onToast(result.error ?? 'Failed to create staff account.', 'error');
       return;
     }
-    setCreatedInviteToken(json?.data?.invitationToken ?? null);
-    onToast(`Employee ${empName} created.`);
+    setCreatedInviteToken(result.data?.invitationToken ?? null);
+    onToast(`Staff account ${empName} saved.`);
     setEmpName('');
-    setEmpCode('');
+    setEmpUsername('');
     setEmpEmail('');
     setEmpPhone('');
-    setEmpDesig('');
     setEmpInitPwd('');
-    if (!json?.data?.invitationToken) {
-      setCreateUserOpen(false);
+    if (!result.data?.invitationToken) setCreateUserOpen(false);
+    void loadAdminData();
+  };
+
+  const handleEditStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editUser) return;
+    const result = await apiRequest(`/api/admin/users/${editUser.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        fullName: editName,
+        username: editUsername,
+        phone: editPhone,
+        bayNumber: editBay,
+      }),
+    });
+    if (!result.ok) {
+      onToast(result.error ?? 'Failed to update staff account.', 'error');
+      return;
     }
+    onToast(`Updated ${editName}.`);
+    setEditUser(null);
+    void loadAdminData();
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetUser) return;
+    const result = await apiRequest(`/api/admin/users/${resetUser.id}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({ newPassword: resetPwd, reason: resetReason }),
+    });
+    if (!result.ok) {
+      onToast(result.error ?? 'Password reset failed.', 'error');
+      return;
+    }
+    onToast(`Password reset for ${resetUser.fullName}.`);
+    setResetUser(null);
+    setResetPwd('');
+    setResetReason('');
     void loadAdminData();
   };
 
   const handleChangeRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!changeRoleUser) return;
-    const res = await fetch(`/api/admin/users/${changeRoleUser.id}/roles`, {
+    const result = await apiRequest(`/api/admin/users/${changeRoleUser.id}/roles`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({ roleId: nextRoleId, reason: changeRoleReason }),
     });
-    const json = await res.json();
-    if (!res.ok) {
-      onToast(json?.error ?? 'Role change failed.', 'error');
+    if (!result.ok) {
+      onToast(result.error ?? 'Role change failed.', 'error');
       return;
     }
-    onToast(`Role updated for ${changeRoleUser.fullName}. Existing sessions invalidated.`);
+    onToast(`Role updated for ${changeRoleUser.fullName}.`);
     setChangeRoleUser(null);
     setChangeRoleReason('');
     void loadAdminData();
   };
 
-  const handleToggleUserStatus = async (u: AdminUser) => {
-    const next = u.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    const res = await fetch(`/api/admin/users/${u.id}/status`, {
+  const handleConfirmToggleStatus = async () => {
+    if (!confirmToggleUser) return;
+    const next = confirmToggleUser.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    const result = await apiRequest(`/api/admin/users/${confirmToggleUser.id}/status`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({ status: next }),
     });
-    const json = await res.json();
-    if (!res.ok) {
-      onToast(json?.error ?? 'Status update failed.', 'error');
+    if (!result.ok) {
+      onToast(result.error ?? 'Status update failed.', 'error');
+      setConfirmToggleUser(null);
       return;
     }
-    onToast(`${u.fullName} is now ${next}.`);
+    onToast(`${confirmToggleUser.fullName} is now ${next}.`);
+    setConfirmToggleUser(null);
     void loadAdminData();
   };
 
-  const handleSaveMatrix = async () => {
-    const res = await fetch(`/api/admin/roles/${matrixRoleId}/permissions`, {
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings || savingSettings) return;
+    setSavingSettings(true);
+    const result = await apiRequest<SystemSettingsDto>('/api/admin/settings', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ permissionCodes: matrixRolePerms, reason: 'Updated via Admin Permission Matrix' }),
+      body: JSON.stringify(settings),
     });
-    const json = await res.json();
-    if (!res.ok) {
-      onToast(json?.error ?? 'Failed to update permissions.', 'error');
+    setSavingSettings(false);
+    if (!result.ok || !result.data) {
+      onToast(result.error ?? 'Failed to update system configuration.', 'error');
       return;
     }
-    onToast('Role permissions updated. Affected user sessions invalidated.');
-    void loadAdminData();
-  };
-
-  const handleCreateRole = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch('/api/admin/roles', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ code: newRoleCode, name: newRoleName, description: newRoleDesc, permissionCodes: [] }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      onToast(json?.error ?? 'Failed to create role.', 'error');
-      return;
-    }
-    onToast(`Role ${newRoleName} created.`);
-    setCreateRoleOpen(false);
-    setNewRoleCode('');
-    setNewRoleName('');
-    setNewRoleDesc('');
-    void loadAdminData();
-  };
-
-  const handleCreateBranch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch('/api/admin/branches', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ code: brCode, name: brName, city: brCity, address: brAddress, phone: brPhone }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      onToast(json?.error ?? 'Failed to create branch.', 'error');
-      return;
-    }
-    onToast(`Branch ${brName} created.`);
-    setCreateBranchOpen(false);
-    setBrCode('');
-    setBrName('');
-    setBrCity('');
-    setBrAddress('');
-    setBrPhone('');
+    setSettings(result.data);
+    onToast('System configuration saved.');
     void loadAdminData();
   };
 
   const ADMIN_SIDEBAR: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'dashboard', label: 'Admin Dashboard', icon: LayoutDashboard },
-    { id: 'users', label: 'User Management', icon: Users },
+    { id: 'users', label: 'Staff Management', icon: Users },
     { id: 'roles', label: 'Role Management', icon: Shield },
-    { id: 'permissions', label: 'Permission Management', icon: Key },
-    { id: 'branches', label: 'Branch Management', icon: Building2 },
-    { id: 'audit', label: 'Audit Logs', icon: Activity },
-    { id: 'settings', label: 'System Settings', icon: Settings },
+    { id: 'permissions', label: 'Permission Overview', icon: Key },
+    { id: 'audit', label: 'Audit Logs', icon: FileText },
+    { id: 'settings', label: 'System Configuration', icon: Settings },
   ];
+
+  if (loading) return <p role="status">Loading administration data...</p>;
+  if (loadError && users.length === 0) {
+    return (
+      <div role="alert" className="bg-white border border-red-200 rounded-xl p-6 space-y-3">
+        <p className="text-sm text-red-700">{loadError}</p>
+        <button type="button" onClick={() => void loadAdminData()} className="px-3 py-1.5 text-sm bg-[#007fb2] text-white rounded-md">Retry</button>
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6">
@@ -352,14 +381,19 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
       <div className="space-y-6 min-w-0">
         {tab === 'dashboard' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {[
-                { label: 'Total Employees', value: metrics.totalEmployees ?? 0 },
-                { label: 'Active', value: metrics.activeEmployees ?? 0 },
-                { label: 'Inactive', value: metrics.inactiveEmployees ?? 0 },
+                { label: 'Total Staff Accounts', value: metrics.totalEmployees ?? 0 },
+                { label: 'Active Staff', value: metrics.activeEmployees ?? 0 },
+                { label: 'Inactive Staff', value: metrics.inactiveEmployees ?? 0 },
                 { label: 'Pending Invites', value: metrics.pendingInvitations ?? 0 },
-                { label: 'Roles', value: metrics.totalRoles ?? 0 },
-                { label: 'Branches', value: metrics.totalBranches ?? 0 },
+                { label: 'Service Desk', value: metrics.serviceDeskCount ?? 0 },
+                { label: 'Service Managers', value: metrics.serviceManagerCount ?? 0 },
+                { label: 'Inventory Managers', value: metrics.inventoryManagerCount ?? 0 },
+                { label: 'General Techs', value: metrics.generalTechCount ?? 0 },
+                { label: 'Repair Techs', value: metrics.repairTechCount ?? 0 },
+                { label: 'Administrators', value: metrics.adminCount ?? 0 },
+                { label: 'Configured Roles', value: metrics.totalRoles ?? 0 },
               ].map((m) => (
                 <div key={m.label} className="bg-white border border-slate-200 rounded-xl p-4">
                   <div className="text-xs text-slate-500 font-medium">{m.label}</div>
@@ -369,44 +403,43 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white border border-slate-200 rounded-xl p-5">
-                <h3 className="font-display text-base font-semibold text-[#1b2430]">Recent Role & Permission Changes</h3>
-                <div className="mt-3 divide-y divide-slate-100 text-[13px]">
-                  {recentRoleChanges.length === 0 ? (
-                    <p className="text-slate-500 py-4">No role or permission changes recorded yet.</p>
-                  ) : (
-                    recentRoleChanges.map((rc) => (
-                      <div key={String(rc.id)} className="py-2.5 flex items-center justify-between gap-2">
+              <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                <h3 className="font-semibold text-[#1b2430]">Recent Administrative Activity</h3>
+                {recentActivities.length === 0 ? (
+                  <p className="text-sm text-slate-500">No administrative events recorded yet.</p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 text-xs">
+                    {recentActivities.map((a) => (
+                      <li key={a.id} className="py-2 flex items-center justify-between gap-3">
                         <div>
-                          <span className="font-medium text-slate-800">{String(rc.change_type)}</span>
-                          <span className="text-slate-500"> · {String(rc.target_user_name ?? rc.target_role_id ?? '')}</span>
-                          {rc.reason ? <div className="text-xs text-slate-500">Reason: {String(rc.reason)}</div> : null}
+                          <span className="font-mono font-semibold text-[#0d416b]">{a.action}</span>
+                          <span className="text-slate-600 ml-2">{a.actor_name} → {a.target_type}:{a.target_id}</span>
                         </div>
-                        <span className="text-xs font-mono text-slate-400">
-                          {new Date(String(rc.created_at)).toLocaleString()}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+                        <span className="font-mono text-slate-400 shrink-0">{new Date(a.created_at).toLocaleString()}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
 
-              <div className="bg-white border border-slate-200 rounded-xl p-5">
-                <h3 className="font-display text-base font-semibold text-[#1b2430]">Recent Administrative Activity</h3>
-                <div className="mt-3 divide-y divide-slate-100 text-[13px]">
-                  {recentActivities.slice(0, 8).map((act) => (
-                    <div key={String(act.id)} className="py-2.5 flex items-center justify-between gap-2">
-                      <div>
-                        <span className="font-mono text-xs font-semibold text-[#0d416b]">{String(act.action)}</span>
-                        <span className="text-slate-600"> · {String(act.actor_name ?? 'System')}</span>
-                      </div>
-                      <span className="text-xs font-mono text-slate-400">
-                        {new Date(String(act.created_at)).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                <h3 className="font-semibold text-[#1b2430]">Account Changes &amp; Security Alerts</h3>
+                {securityAlerts.length === 0 ? (
+                  <p className="text-sm text-slate-500">No security alerts recorded.</p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 text-xs">
+                    {securityAlerts.map((a) => (
+                      <li key={a.id} className="py-2 flex items-center justify-between gap-3">
+                        <div>
+                          <span className="font-mono font-semibold text-amber-800">{a.action}</span>
+                          <span className="text-slate-600 ml-2">{a.reason ?? `${a.target_type}:${a.target_id}`}</span>
+                        </div>
+                        <span className="font-mono text-slate-400 shrink-0">{new Date(a.created_at).toLocaleString()}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
           </div>
         )}
@@ -415,149 +448,145 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-semibold text-[#1b2430]">Employee & User Management</h2>
-                <p className="text-xs text-slate-500">Create employees, assign roles, manage branch scope, and control account status.</p>
+                <h2 className="font-display text-lg font-semibold text-[#1b2430]">Staff Account Management</h2>
+                <p className="text-xs text-slate-500">Create staff, edit details, assign roles, reset passwords, and manage activation.</p>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void loadAdminData()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] border border-slate-200 rounded-lg hover:bg-slate-50"
-                >
+                <button type="button" onClick={() => void loadAdminData()} className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] border border-slate-200 rounded-lg hover:bg-slate-50">
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                   Refresh
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setCreatedInviteToken(null);
-                    setCreateUserOpen(true);
-                  }}
+                  onClick={() => { setCreatedInviteToken(null); setCreateUserOpen(true); }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
                 >
                   <Plus className="w-4 h-4" />
-                  Create Employee
+                  Create Staff
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Search name, email, ID..."
+                  placeholder="Search name, username, email, role..."
                   className="w-full pl-9 pr-3 py-2 text-[13.5px] border border-slate-200 rounded-lg"
                 />
               </div>
               <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="px-3 py-2 text-[13.5px] border border-slate-200 rounded-lg">
                 <option value="">All Roles</option>
-                {roles.map((r) => (
-                  <option key={r.id} value={r.code}>{r.name}</option>
-                ))}
-              </select>
-              <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} className="px-3 py-2 text-[13.5px] border border-slate-200 rounded-lg">
-                <option value="">All Branches</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
+                {roles.map((r) => <option key={r.id} value={r.code}>{r.name}</option>)}
               </select>
               <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 text-[13.5px] border border-slate-200 rounded-lg">
                 <option value="">All Statuses</option>
                 <option value="ACTIVE">ACTIVE</option>
-                <option value="INVITED">INVITED</option>
                 <option value="INACTIVE">INACTIVE</option>
               </select>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[13.5px]">
-                <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
-                  <tr>
-                    <th className="py-2.5 pr-4">Employee</th>
-                    <th className="py-2.5 pr-4">Emp ID</th>
-                    <th className="py-2.5 pr-4">Branch</th>
-                    <th className="py-2.5 pr-4">Role</th>
-                    <th className="py-2.5 pr-4">Status</th>
-                    <th className="py-2.5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredUsers.map((u) => (
-                    <tr key={u.id}>
-                      <td className="py-3 pr-4">
-                        <div className="font-medium text-slate-900">{u.fullName}</div>
-                        <div className="text-xs text-slate-500">{u.email}</div>
-                      </td>
-                      <td className="py-3 pr-4 font-mono text-xs">{u.employeeCode ?? '—'}</td>
-                      <td className="py-3 pr-4 text-xs text-slate-700">{u.branchName ?? '—'}</td>
-                      <td className="py-3 pr-4">
-                        {u.roles.map((r) => (
-                          <span key={r.id} className="inline-block px-2 py-0.5 text-xs font-medium rounded-full bg-[#e6f6fc] text-[#0d416b]">
-                            {r.name}
+            {filteredUsers.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-500">No staff accounts match your filters.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                    <tr>
+                      <th className="py-2.5 pr-4">Staff Member</th>
+                      <th className="py-2.5 pr-4">Emp ID / Username</th>
+                      <th className="py-2.5 pr-4">Role</th>
+                      <th className="py-2.5 pr-4">Status</th>
+                      <th className="py-2.5 pr-4">Last Login / Updated</th>
+                      <th className="py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredUsers.map((u) => (
+                      <tr key={u.id}>
+                        <td className="py-3 pr-4">
+                          <div className="font-medium text-slate-900">{u.fullName}</div>
+                          <div className="text-xs text-slate-500">{u.email}</div>
+                        </td>
+                        <td className="py-3 pr-4 font-mono text-xs">
+                          <div>{u.employeeCode ?? '—'}</div>
+                          <div className="text-slate-500">@{u.username}</div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          {u.roles.map((r) => (
+                            <span key={r.id} className="inline-block px-2 py-0.5 text-xs font-medium rounded-full bg-[#e6f6fc] text-[#0d416b]">
+                              {r.name}
+                            </span>
+                          ))}
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span className={`inline-block px-2 py-0.5 text-xs font-medium rounded-full ${
+                            u.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                          }`}>
+                            {u.status}
                           </span>
-                        ))}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <span className={`inline-block px-2 py-0.5 text-xs font-medium rounded-full ${
-                          u.status === 'ACTIVE'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : u.status === 'INVITED'
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-slate-100 text-slate-600'
-                        }`}>
-                          {u.status}
-                        </span>
-                      </td>
-                      <td className="py-3 text-right space-x-2 whitespace-nowrap">
-                        {u.id !== currentUser?.id && (
+                        </td>
+                        <td className="py-3 pr-4 text-xs text-slate-500 font-mono">
+                          <div>Login: {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : '—'}</div>
+                          <div>Updated: {u.updatedAt ? new Date(u.updatedAt).toLocaleDateString() : '—'}</div>
+                        </td>
+                        <td className="py-3 text-right space-x-1.5 whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => {
-                              setChangeRoleUser(u);
-                              setNextRoleId(u.roles[0]?.id ?? roles[0]?.id ?? '');
+                              setEditUser(u);
+                              setEditName(u.fullName);
+                              setEditUsername(u.username);
+                              setEditPhone(u.phone);
+                              setEditBay(u.bayNumber ?? '');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#0d416b] bg-[#e6f6fc] rounded-md hover:bg-[#d2effa]"
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-slate-200 rounded-md hover:bg-slate-50"
                           >
-                            <UserCog className="w-3.5 h-3.5" />
-                            Change Role
+                            <Pencil className="w-3 h-3" /> Edit
                           </button>
-                        )}
-                        {u.id !== currentUser?.id && (
                           <button
                             type="button"
-                            onClick={() => void handleToggleUserStatus(u)}
-                            className="px-2.5 py-1 text-xs font-medium border border-slate-200 rounded-md hover:bg-slate-50"
+                            onClick={() => { setResetUser(u); setResetPwd(''); setResetReason(''); }}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-slate-200 rounded-md hover:bg-slate-50"
                           >
-                            {u.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                            <Lock className="w-3 h-3" /> Reset Pwd
                           </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                          {u.id !== currentUser?.id && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => { setChangeRoleUser(u); setNextRoleId(u.roles[0]?.id ?? roles[0]?.id ?? ''); }}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#0d416b] bg-[#e6f6fc] rounded-md hover:bg-[#d2effa]"
+                              >
+                                <UserCog className="w-3 h-3" /> Role
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmToggleUser(u)}
+                                className="px-2 py-1 text-xs font-medium border border-slate-200 rounded-md hover:bg-slate-50"
+                              >
+                                {u.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
 
         {tab === 'roles' && (
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-lg font-semibold text-[#1b2430]">Role Management</h2>
-                <p className="text-xs text-slate-500">System-critical roles are protected; create and manage custom dealership roles.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCreateRoleOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
-              >
-                <Plus className="w-4 h-4" />
-                Create Custom Role
-              </button>
+            <div>
+              <h2 className="font-display text-lg font-semibold text-[#1b2430]">Role Management</h2>
+              <p className="text-xs text-slate-500">Dealership roles are system-managed and enforced by backend authorization.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {roles.map((r) => (
@@ -567,19 +596,17 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                       <span className="font-display font-semibold text-[#1b2430]">{r.name}</span>
                       <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">{r.code}</span>
                     </div>
-                    <p className="text-xs text-slate-600 mt-1">{r.description || 'Custom role'}</p>
+                    <p className="text-xs text-slate-600 mt-1">{r.description}</p>
+                    <p className="text-[11px] font-mono text-slate-400 mt-1">Scope: {r.accessScope ?? 'DEALERSHIP'}</p>
                   </div>
                   <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-                    <span>{r.permissionCount} permissions · {r.employeeCount} users</span>
+                    <span>{r.permissionCount} permissions · {r.employeeCount} staff</span>
                     <button
                       type="button"
-                      onClick={() => {
-                        setMatrixRoleId(r.id);
-                        setTab('permissions');
-                      }}
+                      onClick={() => { setMatrixRoleId(r.id); setTab('permissions'); }}
                       className="text-[#0077a8] font-medium hover:underline"
                     >
-                      Configure Permissions →
+                      View Permissions →
                     </button>
                   </div>
                 </div>
@@ -592,164 +619,153 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-semibold text-[#1b2430]">Permission Matrix</h2>
-                <p className="text-xs text-slate-500">Granular backend-enforced permissions per role. Saving revokes active sessions for affected users.</p>
+                <h2 className="font-display text-lg font-semibold text-[#1b2430]">Permission Overview</h2>
+                <p className="text-xs text-slate-500">Backend-enforced permission matrix by role, description, scope, and status.</p>
               </div>
-              <div className="flex items-center gap-2">
-                <select
-                  value={matrixRoleId}
-                  onChange={(e) => setMatrixRoleId(e.target.value)}
-                  className="px-3 py-2 text-[13.5px] border border-slate-200 rounded-lg"
-                >
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.id}>{r.name} ({r.code})</option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => void handleSaveMatrix()}
-                  className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
-                >
-                  Save Permissions
-                </button>
-              </div>
+              <select value={matrixRoleId} onChange={(e) => setMatrixRoleId(e.target.value)} className="px-3 py-2 text-[13.5px] border border-slate-200 rounded-lg">
+                {roles.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.code})</option>)}
+              </select>
             </div>
-
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-[13px]">
+              <table className="w-full text-left text-[12.5px]">
                 <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
                   <tr>
-                    <th className="py-2.5 pr-4">Module</th>
-                    <th className="py-2.5">Assigned Permission Codes</th>
+                    <th className="py-2 pr-3">Module</th>
+                    <th className="py-2 pr-3">Permission</th>
+                    <th className="py-2 pr-3">Description</th>
+                    <th className="py-2 pr-3">Access Scope</th>
+                    <th className="py-2 text-right">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {permissionModules.map(([mod, perms]) => (
-                    <tr key={mod}>
-                      <td className="py-3 pr-4 font-semibold capitalize text-slate-800 align-top w-40">{mod.replace('_', ' ')}</td>
-                      <td className="py-3">
-                        <div className="flex flex-wrap gap-2">
-                          {perms.map((p) => {
-                            const checked = matrixRolePerms.includes(p.code);
-                            return (
-                              <label
-                                key={p.id}
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs cursor-pointer ${
-                                  checked
-                                    ? 'bg-[#e6f6fc] border-[#8fd7f4] text-[#0d416b] font-medium'
-                                    : 'bg-white border-slate-200 text-slate-600'
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() =>
-                                    setMatrixRolePerms((prev) =>
-                                      checked ? prev.filter((x) => x !== p.code) : [...prev, p.code],
-                                    )
-                                  }
-                                  className="rounded border-slate-300"
-                                />
-                                <span className="font-mono">{p.code}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {permissionModules.flatMap(([mod, perms]) =>
+                    perms.map((p) => {
+                      const enabled = matrixRolePerms.includes(p.code);
+                      return (
+                        <tr key={p.id}>
+                          <td className="py-2 pr-3 capitalize text-slate-700">{mod.replace('_', ' ')}</td>
+                          <td className="py-2 pr-3 font-mono text-[#0d416b]">{p.code}</td>
+                          <td className="py-2 pr-3 text-slate-600">{p.description}</td>
+                          <td className="py-2 pr-3 font-mono text-xs text-slate-500">{p.accessScope ?? 'DEALERSHIP'}</td>
+                          <td className="py-2 text-right">
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                              {enabled ? 'Enabled' : 'Disabled'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    }),
+                  )}
                 </tbody>
               </table>
-            </div>
-          </div>
-        )}
-
-        {tab === 'branches' && (
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-lg font-semibold text-[#1b2430]">Branch Management</h2>
-                <p className="text-xs text-slate-500">Dealership branches with isolated operational data and daily bay capacities.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCreateBranchOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
-              >
-                <Plus className="w-4 h-4" />
-                Add Branch
-              </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {branches.map((b) => (
-                <div key={b.id} className="border border-slate-200 rounded-xl p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-display font-semibold text-[#1b2430]">{b.name}</span>
-                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100">{b.code}</span>
-                  </div>
-                  <p className="text-xs text-slate-600">{b.address}, {b.city} · {b.phone}</p>
-                  <div className="text-xs font-mono text-slate-700 pt-2 border-t border-slate-100 flex justify-between">
-                    <span>GS: {b.general_daily_capacity}/day · Repair: {b.repair_daily_capacity}/day</span>
-                    <span>{b.employee_count} staff</span>
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         )}
 
         {tab === 'audit' && (
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <h2 className="font-display text-lg font-semibold text-[#1b2430]">Immutable Audit Logs</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[12.5px]">
-                <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
-                  <tr>
-                    <th className="py-2 pr-3">Timestamp</th>
-                    <th className="py-2 pr-3">Actor</th>
-                    <th className="py-2 pr-3">Action</th>
-                    <th className="py-2 pr-3">Target</th>
-                    <th className="py-2 pr-3">Branch</th>
-                    <th className="py-2">Reason</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {auditLogs.map((l) => (
-                    <tr key={String(l.id)}>
-                      <td className="py-2.5 pr-3 font-mono text-slate-500 whitespace-nowrap">
-                        {new Date(String(l.created_at)).toLocaleString()}
-                      </td>
-                      <td className="py-2.5 pr-3">{String(l.actor_name ?? 'System')}</td>
-                      <td className="py-2.5 pr-3 font-mono font-semibold text-[#0d416b]">{String(l.action)}</td>
-                      <td className="py-2.5 pr-3 font-mono">{String(l.target_type)}:{String(l.target_id)}</td>
-                      <td className="py-2.5 pr-3">{String(l.branch_name ?? l.branch_id ?? '—')}</td>
-                      <td className="py-2.5 text-slate-600">{String(l.reason ?? '—')}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-lg font-semibold text-[#1b2430]">Immutable Audit Logs</h2>
+                <p className="text-xs text-slate-500">Persistent administrative and security events (read-only).</p>
+              </div>
+              <button type="button" onClick={() => void loadAdminData()} className="px-3 py-1.5 text-xs border border-slate-200 rounded-lg hover:bg-slate-50">Refresh</button>
             </div>
+            {auditLogs.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-500">No audit log entries recorded yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[12.5px]">
+                  <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                    <tr>
+                      <th className="py-2 pr-3">Timestamp</th>
+                      <th className="py-2 pr-3">Actor</th>
+                      <th className="py-2 pr-3">Action</th>
+                      <th className="py-2 pr-3">Target</th>
+                      <th className="py-2">Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {auditLogs.map((l) => (
+                      <tr key={l.id}>
+                        <td className="py-2.5 pr-3 font-mono text-slate-500 whitespace-nowrap">{new Date(l.created_at).toLocaleString()}</td>
+                        <td className="py-2.5 pr-3">{l.actor_name} <span className="text-slate-400">({l.actor_email})</span></td>
+                        <td className="py-2.5 pr-3 font-mono font-semibold text-[#0d416b]">{l.action}</td>
+                        <td className="py-2.5 pr-3 font-mono">{l.target_type}:{l.target_id}</td>
+                        <td className="py-2.5 text-slate-600">{l.reason ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
 
-        {tab === 'settings' && (
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-            <h2 className="font-display text-lg font-semibold text-[#1b2430]">System Security & Operational Settings</h2>
-            <ul className="text-[13.5px] text-slate-700 space-y-2 list-disc pl-5">
-              <li>Password hashing: <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">scrypt</code> with per-user 16-byte random salt and timing-safe verification.</li>
-              <li>Session transport: <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">HttpOnly</code> cookie (<code className="font-mono text-xs">mfs_session</code>) with <code className="font-mono text-xs">SameSite=Lax</code>.</li>
-              <li>Brute-force protection: Account locks for 15 minutes after 5 consecutive failed logins.</li>
-              <li>Session invalidation: Automatically revokes active sessions upon role change, permission matrix edit, or deactivation.</li>
-            </ul>
-          </div>
+        {tab === 'settings' && settings && (
+          <form onSubmit={handleSaveSettings} className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 max-w-2xl">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-[#1b2430]">System Configuration</h2>
+              <p className="text-xs text-slate-500">Business-approved capacity, booking window, and notification settings.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-700">GS Daily Capacity</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={settings.gs_daily_capacity}
+                  onChange={(e) => setSettings({ ...settings, gs_daily_capacity: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-700">Repair Daily Capacity</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={settings.repair_daily_capacity}
+                  onChange={(e) => setSettings({ ...settings, repair_daily_capacity: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-700">Booking Window (Days)</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={14}
+                  value={settings.booking_window_days}
+                  onChange={(e) => setSettings({ ...settings, booking_window_days: Number(e.target.value) })}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono"
+                />
+              </label>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={settings.operational_notifications_enabled}
+                onChange={(e) => setSettings({ ...settings, operational_notifications_enabled: e.target.checked })}
+              />
+              Enable operational notifications &amp; reminders
+            </label>
+            <div className="pt-2">
+              <button type="submit" disabled={savingSettings} className="px-4 py-2 text-sm font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891] disabled:opacity-50">
+                {savingSettings ? 'Saving...' : 'Save Configuration'}
+              </button>
+            </div>
+          </form>
         )}
       </div>
 
-      <Modal open={createUserOpen} onClose={() => setCreateUserOpen(false)} title="Create New Employee">
+      {/* Create Staff Modal */}
+      <Modal open={createUserOpen} onClose={() => setCreateUserOpen(false)} title="Create Staff Account">
         <form onSubmit={handleCreateEmployee} className="space-y-3">
           {createdInviteToken && (
             <div className="p-3 bg-[#e6f6fc] border border-[#8fd7f4] rounded-lg text-xs text-[#0d416b] break-all">
-              <strong>Invitation Token (Dev):</strong> <span className="font-mono">{createdInviteToken}</span>
+              <strong>Invitation Token:</strong> <span className="font-mono">{createdInviteToken}</span>
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -758,8 +774,8 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
               <input value={empName} onChange={(e) => setEmpName(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-700">Employee ID</span>
-              <input value={empCode} onChange={(e) => setEmpCode(e.target.value)} placeholder="EMP-108" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono" required />
+              <span className="text-xs font-medium text-slate-700">Username</span>
+              <input value={empUsername} onChange={(e) => setEmpUsername(e.target.value)} placeholder="auto from email" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono" />
             </label>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -769,72 +785,94 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
             </label>
             <label className="block space-y-1">
               <span className="text-xs font-medium text-slate-700">Phone</span>
-              <input value={empPhone} onChange={(e) => setEmpPhone(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
+              <input value={empPhone} onChange={(e) => setEmpPhone(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
             </label>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-700">Department</span>
-              <input value={empDept} onChange={(e) => setEmpDept(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-700">Designation</span>
-              <input value={empDesig} onChange={(e) => setEmpDesig(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
-            </label>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-700">Dealership Branch</span>
-              <select value={empBranchId} onChange={(e) => setEmpBranchId(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-            </label>
             <label className="block space-y-1">
               <span className="text-xs font-medium text-slate-700">Assigned Role</span>
               <select value={empRoleId} onChange={(e) => setEmpRoleId(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
-                {roles.filter((r) => r.code !== 'CUSTOMER').map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </label>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-xs font-medium text-slate-700">Account Status</span>
               <select value={empStatus} onChange={(e) => setEmpStatus(e.target.value as 'INVITED' | 'ACTIVE')} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
-                <option value="INVITED">INVITED (Send invite token)</option>
-                <option value="ACTIVE">ACTIVE (Set password now)</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INVITED">INVITED</option>
               </select>
             </label>
-            {empStatus === 'ACTIVE' && (
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-700">Initial Password</span>
-                <input type="password" minLength={8} value={empInitPwd} onChange={(e) => setEmpInitPwd(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
-              </label>
-            )}
           </div>
+          {empStatus === 'ACTIVE' && (
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Initial Password (min 8 chars)</span>
+              <input type="password" minLength={8} value={empInitPwd} onChange={(e) => setEmpInitPwd(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
+            </label>
+          )}
           <div className="pt-2 flex justify-end gap-2">
             <button type="button" onClick={() => setCreateUserOpen(false)} className="px-4 py-2 text-sm border border-slate-200 rounded-lg">Cancel</button>
-            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]">Create Employee</button>
+            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]">Create Staff</button>
           </div>
         </form>
       </Modal>
 
-      <Modal
-        open={Boolean(changeRoleUser)}
-        onClose={() => setChangeRoleUser(null)}
-        title={`Change Role · ${changeRoleUser?.fullName ?? ''}`}
-        subtitle={`Current Role: ${changeRoleUser?.roles.map((r) => r.name).join(', ') ?? 'None'}`}
-      >
+      {/* Edit Staff Modal */}
+      <Modal open={Boolean(editUser)} onClose={() => setEditUser(null)} title={`Edit Staff · ${editUser?.fullName ?? ''}`}>
+        <form onSubmit={handleEditStaff} className="space-y-3">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Full Name</span>
+            <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Username</span>
+              <input value={editUsername} onChange={(e) => setEditUsername(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono" required />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Phone</span>
+              <input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Bay Number (Technicians)</span>
+            <input value={editBay} onChange={(e) => setEditBay(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+          </label>
+          <div className="pt-2 flex justify-end gap-2">
+            <button type="button" onClick={() => setEditUser(null)} className="px-4 py-2 text-sm border border-slate-200 rounded-lg">Cancel</button>
+            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#007fb2] rounded-lg">Save Changes</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Reset Password Modal */}
+      <Modal open={Boolean(resetUser)} onClose={() => setResetUser(null)} title={`Reset Password · ${resetUser?.fullName ?? ''}`}>
+        <form onSubmit={handleResetPassword} className="space-y-3">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">New Password (min 8 chars, mixed case + digit + symbol)</span>
+            <input type="password" minLength={8} value={resetPwd} onChange={(e) => setResetPwd(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Audit Reason</span>
+            <input value={resetReason} onChange={(e) => setResetReason(e.target.value)} placeholder="e.g., User requested password reset" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
+          </label>
+          <div className="pt-2 flex justify-end gap-2">
+            <button type="button" onClick={() => setResetUser(null)} className="px-4 py-2 text-sm border border-slate-200 rounded-lg">Cancel</button>
+            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#007fb2] rounded-lg">Reset Password</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Change Role Modal */}
+      <Modal open={Boolean(changeRoleUser)} onClose={() => setChangeRoleUser(null)} title={`Change Role · ${changeRoleUser?.fullName ?? ''}`}>
         <form onSubmit={handleChangeRole} className="space-y-4">
           <label className="block space-y-1">
             <span className="text-xs font-medium text-slate-700">New Role</span>
             <select value={nextRoleId} onChange={(e) => setNextRoleId(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
-              {roles.filter((r) => r.code !== 'CUSTOMER').map((r) => (
-                <option key={r.id} value={r.id}>{r.name}</option>
-              ))}
+              {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           </label>
           <div>
-            <div className="text-xs font-medium text-slate-700 mb-1.5">Permissions Granted by Selected Role ({nextRolePerms.length})</div>
+            <div className="text-xs font-medium text-slate-700 mb-1.5">Permissions ({nextRolePerms.length})</div>
             <div className="max-h-32 overflow-y-auto p-2.5 bg-slate-50 border border-slate-200 rounded-lg flex flex-wrap gap-1.5">
               {nextRolePerms.map((p) => (
                 <span key={p} className="font-mono text-[11px] px-2 py-0.5 bg-white border border-slate-200 rounded">{p}</span>
@@ -842,7 +880,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
             </div>
           </div>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-700">Reason for Role Change (Required for Audit Log)</span>
+            <span className="text-xs font-medium text-slate-700">Reason for Role Change</span>
             <textarea rows={2} value={changeRoleReason} onChange={(e) => setChangeRoleReason(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
           </label>
           <div className="flex justify-end gap-2">
@@ -852,56 +890,28 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
         </form>
       </Modal>
 
-      <Modal open={createRoleOpen} onClose={() => setCreateRoleOpen(false)} title="Create Custom Role">
-        <form onSubmit={handleCreateRole} className="space-y-3">
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-700">Role Code</span>
-            <input value={newRoleCode} onChange={(e) => setNewRoleCode(e.target.value)} placeholder="SENIOR_TECHNICIAN" className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg" required />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-700">Role Name</span>
-            <input value={newRoleName} onChange={(e) => setNewRoleName(e.target.value)} placeholder="Senior Technician" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-700">Description</span>
-            <input value={newRoleDesc} onChange={(e) => setNewRoleDesc(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
-          </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setCreateRoleOpen(false)} className="px-4 py-2 text-sm border border-slate-200 rounded-lg">Cancel</button>
-            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#007fb2] rounded-lg">Create Role</button>
+      {/* Confirm Activate / Deactivate Modal */}
+      <Modal
+        open={Boolean(confirmToggleUser)}
+        onClose={() => setConfirmToggleUser(null)}
+        title={confirmToggleUser?.status === 'ACTIVE' ? 'Confirm Account Deactivation' : 'Confirm Account Activation'}
+      >
+        <div className="space-y-4 text-sm text-slate-700">
+          <p>
+            Are you sure you want to {confirmToggleUser?.status === 'ACTIVE' ? 'deactivate' : 'activate'}{' '}
+            <strong>{confirmToggleUser?.fullName}</strong>?
+          </p>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setConfirmToggleUser(null)} className="px-4 py-2 text-sm border border-slate-200 rounded-lg">Cancel</button>
+            <button
+              type="button"
+              onClick={() => void handleConfirmToggleStatus()}
+              className="px-4 py-2 text-sm font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+            >
+              Confirm
+            </button>
           </div>
-        </form>
-      </Modal>
-
-      <Modal open={createBranchOpen} onClose={() => setCreateBranchOpen(false)} title="Create Dealership Branch">
-        <form onSubmit={handleCreateBranch} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-700">Branch Code</span>
-              <input value={brCode} onChange={(e) => setBrCode(e.target.value)} placeholder="MFS-HYD-03" className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg" required />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-700">City</span>
-              <input value={brCity} onChange={(e) => setBrCity(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
-            </label>
-          </div>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-700">Branch Name</span>
-            <input value={brName} onChange={(e) => setBrName(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-700">Address</span>
-            <input value={brAddress} onChange={(e) => setBrAddress(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-700">Phone</span>
-            <input value={brPhone} onChange={(e) => setBrPhone(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
-          </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setCreateBranchOpen(false)} className="px-4 py-2 text-sm border border-slate-200 rounded-lg">Cancel</button>
-            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#007fb2] rounded-lg">Create Branch</button>
-          </div>
-        </form>
+        </div>
       </Modal>
     </div>
   );

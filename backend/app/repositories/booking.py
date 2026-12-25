@@ -32,7 +32,10 @@ class BookingRepository:
             )
 
     def count_active_by_date_and_categories(
-        self, target_date: date, categories: tuple[str, ...]
+        self,
+        target_date: date,
+        categories: tuple[str, ...],
+        exclude_booking_id: UUID | None = None,
     ) -> int:
         # Prefer BookingAllocation when rows exist for multi-day & single-day slots
         mapped_categories = set()
@@ -53,6 +56,8 @@ class BookingRepository:
                 BookingAllocation.service_category.in_(tuple(mapped_categories)),
             )
         )
+        if exclude_booking_id is not None:
+            alloc_stmt = alloc_stmt.where(Booking.id != exclude_booking_id)
         alloc_count = int(self._session.scalar(alloc_stmt) or 0)
 
         # Also count legacy bookings that do not have BookingAllocation rows
@@ -72,8 +77,52 @@ class BookingRepository:
                 ~subq.exists(),
             )
         )
+        if exclude_booking_id is not None:
+            legacy_stmt = legacy_stmt.where(Booking.id != exclude_booking_id)
         legacy_count = int(self._session.scalar(legacy_stmt) or 0)
         return alloc_count + legacy_count
+
+    def has_overlapping_booking(
+        self,
+        vehicle_id: UUID,
+        dates: list[date],
+        exclude_booking_id: UUID | None = None,
+    ) -> bool:
+        if not dates:
+            return False
+
+        alloc_stmt = (
+            select(BookingAllocation.id)
+            .join(Booking, BookingAllocation.booking_id == Booking.id)
+            .where(
+                Booking.vehicle_id == vehicle_id,
+                Booking.status != "CANCELLED",
+                BookingAllocation.allocation_date.in_(dates),
+            )
+        )
+        if exclude_booking_id is not None:
+            alloc_stmt = alloc_stmt.where(Booking.id != exclude_booking_id)
+        if self._session.scalar(alloc_stmt) is not None:
+            return True
+
+        subq = select(BookingAllocation.booking_id).where(
+            BookingAllocation.booking_id == Booking.id
+        )
+        for d in dates:
+            start_dt = datetime.combine(d, time.min)
+            end_dt = datetime.combine(d, time.max)
+            legacy_stmt = select(Booking.id).where(
+                Booking.vehicle_id == vehicle_id,
+                Booking.status != "CANCELLED",
+                Booking.booking_date >= start_dt,
+                Booking.booking_date <= end_dt,
+                ~subq.exists(),
+            )
+            if exclude_booking_id is not None:
+                legacy_stmt = legacy_stmt.where(Booking.id != exclude_booking_id)
+            if self._session.scalar(legacy_stmt) is not None:
+                return True
+        return False
 
     def list_by_customer(self, customer_id: UUID) -> list[Booking]:
         stmt = (

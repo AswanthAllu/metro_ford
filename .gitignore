@@ -9,6 +9,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+*.db
 # terraform: commit .terraform.lock.hcl and *.tfvars.example only
 .terraform/
 tfplan

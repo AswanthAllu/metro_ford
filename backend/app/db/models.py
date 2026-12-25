@@ -86,6 +86,9 @@ class User(UUIDPrimaryKey, Base):
     phone: Mapped[str | None] = mapped_column(String(30))
     role_group: Mapped[str | None] = mapped_column(String(20))
     bay_number: Mapped[str | None] = mapped_column(String(30))
+    created_at: Mapped[datetime | None] = mapped_column(DateTime)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class ServiceType(UUIDPrimaryKey, Base):
@@ -114,7 +117,7 @@ class Booking(UUIDPrimaryKey, Base):
 class BookingAllocation(UUIDPrimaryKey, Base):
     __tablename__ = "booking_allocations"
     __table_args__ = (
-        UniqueConstraint("booking_id", "allocation_date", name="uq_booking_allocation_day"),
+        UniqueConstraint("booking_id", "allocation_date", "service_category", name="uq_booking_allocation_day_category"),
     )
 
     booking_id: Mapped[UUID] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"), nullable=False)
@@ -205,10 +208,12 @@ class Part(UUIDPrimaryKey, Base):
 
     part_number: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
     category: Mapped[str | None] = mapped_column(String(60))
     compatible_models: Mapped[Any | None] = mapped_column(JSONB)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     reorder_level: Mapped[int | None] = mapped_column(Integer, server_default=text("5"))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=True)
 
 
 class InventoryStock(UUIDPrimaryKey, Base):
@@ -243,6 +248,9 @@ class PartsReservation(UUIDPrimaryKey, Base):
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False)
     reserved_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    rejection_reason: Mapped[str | None] = mapped_column(Text)
+    reviewed_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
@@ -320,3 +328,27 @@ class ChatMessage(UUIDPrimaryKey, Base):
     message_text: Mapped[str] = mapped_column(Text, nullable=False)
     metadata_json: Mapped[Any | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class AuditLog(UUIDPrimaryKey, Base):
+    __tablename__ = "audit_logs"
+
+    actor_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    actor_name: Mapped[str | None] = mapped_column(String(150))
+    actor_email: Mapped[str | None] = mapped_column(String(255))
+    action: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    target_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    target_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    before_json: Mapped[Any | None] = mapped_column(JSONB)
+    after_json: Mapped[Any | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+
+
+class SystemSetting(UUIDPrimaryKey, Base):
+    __tablename__ = "system_settings"
+
+    key: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    value_json: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    updated_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)

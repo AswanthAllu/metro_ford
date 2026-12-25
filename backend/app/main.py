@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,8 +19,16 @@ from app.api.vehicles import router as vehicles_router
 from app.api.workshop import router as workshop_router
 from app.api.workspace import router as workspace_router
 from app.config import get_settings
+from app.db.session import init_local_fallback_if_sqlite
 
-app = FastAPI(title="Dealer Service API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_local_fallback_if_sqlite()
+    yield
+
+
+app = FastAPI(title="Dealer Service API", version="0.1.0", lifespan=lifespan)
 
 try:
     _origins = [

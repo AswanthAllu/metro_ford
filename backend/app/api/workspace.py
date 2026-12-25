@@ -4,7 +4,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.permissions import AuthenticatedActor, get_current_actor, require_permission
@@ -16,6 +16,7 @@ from app.db.models import (
     Inspection,
     InventoryStock,
     Part,
+    PartsReservation,
     RepairProposal,
     ServiceChecklist,
     ServiceOrder,
@@ -41,14 +42,45 @@ def get_dealer_workspace(
     service_types = session.scalars(select(ServiceType)).all()
     st_by_id = {st.id: st for st in service_types}
 
-    if actor.account_type == "CUSTOMER":
+    technician_tasks: list[ServiceTask] | None = None
+    if actor.role == "TECHNICIAN":
+        if actor.role_group not in ("GENERAL", "REPAIR"):
+            raise HTTPException(status_code=403, detail="Technician skill group is not configured.")
+        technician_tasks = list(session.scalars(
+            select(ServiceTask)
+            .join(ServiceOrder, ServiceTask.service_order_id == ServiceOrder.id)
+            .where(
+                ServiceTask.assigned_user_id == actor.id,
+                ServiceOrder.service_type.in_((actor.role_group, "BOTH")),
+                ServiceTask.task_type == actor.role_group,
+            )
+        ).all())
+        assigned_order_ids = {task.service_order_id for task in technician_tasks}
+        assigned_orders = (
+            session.scalars(select(ServiceOrder).where(ServiceOrder.id.in_(assigned_order_ids))).all()
+            if assigned_order_ids else []
+        )
+        assigned_booking_ids = {order.booking_id for order in assigned_orders}
+        bookings = (
+            session.scalars(select(Booking).where(Booking.id.in_(assigned_booking_ids))).all()
+            if assigned_booking_ids else []
+        )
+        customer_ids = {booking.customer_id for booking in bookings}
+        vehicle_ids = {booking.vehicle_id for booking in bookings}
+        customers = session.scalars(select(Customer).where(Customer.id.in_(customer_ids))).all() if customer_ids else []
+        vehicles = session.scalars(select(Vehicle).where(Vehicle.id.in_(vehicle_ids))).all() if vehicle_ids else []
+    elif actor.account_type == "CUSTOMER":
         customers = session.scalars(select(Customer).where(Customer.id == actor.id)).all()
         vehicles = session.scalars(select(Vehicle).where(Vehicle.customer_id == actor.id)).all()
         bookings = session.scalars(select(Booking).where(Booking.customer_id == actor.id)).all()
-    else:
+    elif actor.role in ("SERVICE_DESK", "SERVICE_DESK_EXECUTIVE", "SERVICE_MANAGER"):
         customers = session.scalars(select(Customer).order_by(Customer.name.asc())).all()
         vehicles = session.scalars(select(Vehicle).order_by(Vehicle.registration_number.asc())).all()
         bookings = session.scalars(select(Booking).order_by(Booking.booking_date.asc())).all()
+    else:
+        customers = []
+        vehicles = []
+        bookings = []
 
     booking_ids = [b.id for b in bookings]
     allocations = (
@@ -58,7 +90,7 @@ def get_dealer_workspace(
         if booking_ids
         else []
     )
-    service_orders = (
+    service_orders = assigned_orders if technician_tasks is not None else (
         session.scalars(
             select(ServiceOrder).where(ServiceOrder.booking_id.in_(booking_ids))
         ).all()
@@ -71,7 +103,7 @@ def get_dealer_workspace(
         if sr_ids
         else []
     )
-    tasks = (
+    tasks = technician_tasks if technician_tasks is not None else (
         session.scalars(select(ServiceTask).where(ServiceTask.service_order_id.in_(sr_ids))).all()
         if sr_ids
         else []
@@ -90,24 +122,56 @@ def get_dealer_workspace(
         if sr_ids
         else []
     )
+    suggested_part_ids: set[UUID] = set()
+    for proposal in proposals:
+        for item in proposal.items or []:
+            if not isinstance(item, dict):
+                continue
+            for value in item.get("suggested_part_ids") or []:
+                try:
+                    suggested_part_ids.add(UUID(str(value)))
+                except ValueError:
+                    continue
+    proposal_part_names = {
+        str(part.id): part.name for part in session.scalars(
+            select(Part).where(Part.id.in_(suggested_part_ids))
+        ).all()
+    } if suggested_part_ids else {}
 
-    techs = session.scalars(
-        select(User).where(User.role == "TECHNICIAN").order_by(User.name.asc())
-    ).all()
+    tech_query = select(User).where(User.role == "TECHNICIAN").order_by(User.name.asc())
+    if actor.role == "TECHNICIAN":
+        tech_query = tech_query.where(User.id == actor.id)
+    parts_requests = (
+        session.execute(
+            select(PartsReservation, Part)
+            .join(Part, PartsReservation.part_id == Part.id)
+            .where(PartsReservation.service_order_id.in_(sr_ids))
+            .order_by(PartsReservation.created_at.desc())
+        ).all()
+        if sr_ids
+        else []
+    )
+
+    techs = session.scalars(tech_query).all() if actor.role in ("TECHNICIAN", "SERVICE_MANAGER") else []
     parts_rows = session.execute(
         select(Part, InventoryStock)
         .outerjoin(InventoryStock, InventoryStock.part_id == Part.id)
         .order_by(Part.part_number.asc())
-    ).all()
+    ).all() if "inventory.view" in actor.permissions else []
     movements = session.scalars(
         select(StockMovement).order_by(StockMovement.created_at.desc()).limit(200)
-    ).all()
+    ).all() if actor.role == "INVENTORY_MANAGER" else []
 
     staff_msgs: list[tuple[StaffChatMessage, User]] = []
     if "chat.staff" in actor.permissions:
         staff_msgs = session.execute(
             select(StaffChatMessage, User)
             .join(User, StaffChatMessage.sender_user_id == User.id)
+            .where(or_(
+                StaffChatMessage.recipient_user_id.is_(None),
+                StaffChatMessage.sender_user_id == actor.id,
+                StaffChatMessage.recipient_user_id == actor.id,
+            ))
             .order_by(StaffChatMessage.created_at.asc())
         ).all()
 
@@ -202,7 +266,8 @@ def get_dealer_workspace(
                         "GENERAL"
                         if st_by_id.get(b.service_type_id)
                         and st_by_id[b.service_type_id].category == "SERVICE"
-                        else "REPAIR"
+                        else "BOTH" if st_by_id.get(b.service_type_id)
+                        and st_by_id[b.service_type_id].category == "BOTH" else "REPAIR"
                     ),
                     "requested_service_summary": b.customer_concern or "",
                     "source": b.source or "STAFF",
@@ -248,12 +313,12 @@ def get_dealer_workspace(
                 {
                     "id": str(i.id),
                     "service_record_id": str(i.service_order_id),
-                    "technician_user_id": str(i.technician_user_id),
+                    "technician_user_id": None if actor.account_type == "CUSTOMER" else str(i.technician_user_id),
                     "findings": i.findings or "",
                     "observations": i.observations or "",
                     "repair_category_id": i.repair_category_id or "engine_mechanical",
                     "estimated_days": i.estimated_days or 1,
-                    "recommended_part_ids": list(i.recommended_part_ids or []),
+                    "recommended_part_ids": [] if actor.account_type == "CUSTOMER" else list(i.recommended_part_ids or []),
                     "recorded_at": i.recorded_at.isoformat() if i.recorded_at else None,
                 }
                 for i in inspections
@@ -276,12 +341,19 @@ def get_dealer_workspace(
                     "revision_no": p.revision_no,
                     "items": p.items,
                     "estimated_total": float(p.estimated_total),
+                    "estimated_days": p.estimated_days,
+                    "suggested_parts": list(dict.fromkeys(
+                        proposal_part_names[str(part_id)]
+                        for item in (p.items or []) if isinstance(item, dict)
+                        for part_id in (item.get("suggested_part_ids") or [])
+                        if str(part_id) in proposal_part_names
+                    )),
                     "manager_status": p.manager_status,
                     "customer_status": p.customer_status,
                 }
                 for p in proposals
             ],
-            "serviceTasks": [
+            "serviceTasks": [] if actor.account_type == "CUSTOMER" else [
                 {
                     "id": str(t.id),
                     "task_code": t.display_code,
@@ -307,6 +379,20 @@ def get_dealer_workspace(
                     "created_at": m.created_at.isoformat(),
                 }
                 for m in movements
+            ],
+            "partsRequests": [] if actor.account_type == "CUSTOMER" else [
+                {
+                    "id": str(r.id),
+                    "part_id": str(r.part_id),
+                    "part_number": p.part_number,
+                    "part_name": p.name,
+                    "service_order_id": str(r.service_order_id),
+                    "task_id": str(r.task_id) if r.task_id else None,
+                    "quantity": r.quantity,
+                    "status": r.status,
+                    "created_at": r.created_at.isoformat(),
+                }
+                for r, p in parts_requests
             ],
             "staffChatMessages": [
                 {
@@ -340,6 +426,10 @@ def create_customer_staff(
         existing = session.scalar(select(Customer).where(Customer.email == email))
         if existing is not None:
             raise HTTPException(status_code=409, detail="Customer email already exists.")
+    if phone:
+        existing_phone = session.scalar(select(Customer).where(Customer.phone == phone))
+        if existing_phone is not None:
+            raise HTTPException(status_code=409, detail="Customer phone number already exists.")
 
     cust = Customer(
         name=name,
@@ -378,6 +468,9 @@ def create_vehicle_staff(
         raise HTTPException(status_code=400, detail="registrationNumber is required.")
     if session.scalar(select(Vehicle).where(Vehicle.registration_number == reg)) is not None:
         raise HTTPException(status_code=409, detail="Vehicle registration already exists.")
+    vin = str(payload.get("vin") or "").strip().upper() or None
+    if vin and session.scalar(select(Vehicle).where(Vehicle.vin == vin)) is not None:
+        raise HTTPException(status_code=409, detail="Vehicle VIN already exists.")
 
     model_key = str(payload.get("modelId") or payload.get("vehicleModelId") or "").strip()
     model = session.scalar(select(VehicleModel).where(VehicleModel.code == model_key))
@@ -394,7 +487,7 @@ def create_vehicle_staff(
         vehicle_model_id=model.id,
         registration_number=reg,
         manufacturing_year=int(payload.get("year") or 2024),
-        vin=str(payload.get("vin") or "").strip().upper() or None,
+        vin=vin,
         color=str(payload.get("color") or "Oxford White"),
         odometer_km=int(payload.get("odometerKm") or 0),
     )
@@ -406,6 +499,128 @@ def create_vehicle_staff(
             "id": str(veh.id),
             "customer_id": str(veh.customer_id),
             "model_id": model.code or str(model.id),
+            "vehicle_model_id": str(veh.vehicle_model_id),
+            "registration_number": veh.registration_number,
+            "year": veh.manufacturing_year,
+            "vin": veh.vin or "",
+            "color": veh.color or "Oxford White",
+            "odometer_km": veh.odometer_km or 0,
+        }
+    }
+
+
+@router.put("/customers/{customer_id}")
+def update_customer_staff(
+    customer_id: UUID,
+    payload: dict[str, Any] = Body(...),
+    _actor: AuthenticatedActor = Depends(require_permission("customer.update")),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    cust = session.get(Customer, customer_id)
+    if cust is None:
+        raise HTTPException(status_code=404, detail="Customer not found.")
+
+    if "fullName" in payload or "name" in payload:
+        name = str(payload.get("fullName") or payload.get("name") or "").strip()
+        if not name:
+            raise HTTPException(status_code=400, detail="Customer name is required.")
+        cust.name = name
+
+    if "email" in payload:
+        email = str(payload.get("email") or "").strip().lower() or None
+        if email:
+            existing = session.scalar(
+                select(Customer).where(Customer.email == email, Customer.id != customer_id)
+            )
+            if existing is not None:
+                raise HTTPException(status_code=409, detail="Customer email already exists.")
+        cust.email = email
+
+    if "phone" in payload:
+        phone = str(payload.get("phone") or "").strip() or None
+        if phone:
+            existing_phone = session.scalar(
+                select(Customer).where(Customer.phone == phone, Customer.id != customer_id)
+            )
+            if existing_phone is not None:
+                raise HTTPException(status_code=409, detail="Customer phone number already exists.")
+        cust.phone = phone
+
+    if "address" in payload:
+        cust.address = str(payload.get("address") or "").strip() or None
+
+    session.commit()
+    session.refresh(cust)
+    return {
+        "data": {
+            "id": str(cust.id),
+            "full_name": cust.name,
+            "email": cust.email or "",
+            "phone": cust.phone or "",
+            "address": cust.address or "",
+        }
+    }
+
+
+@router.put("/vehicles/{vehicle_id}")
+def update_vehicle_staff(
+    vehicle_id: UUID,
+    payload: dict[str, Any] = Body(...),
+    _actor: AuthenticatedActor = Depends(require_permission("vehicle.update")),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    veh = session.get(Vehicle, vehicle_id)
+    if veh is None:
+        raise HTTPException(status_code=404, detail="Vehicle not found.")
+
+    if "registrationNumber" in payload:
+        reg = str(payload.get("registrationNumber") or "").strip().upper()
+        if not reg:
+            raise HTTPException(status_code=400, detail="registrationNumber is required.")
+        if session.scalar(
+            select(Vehicle).where(Vehicle.registration_number == reg, Vehicle.id != vehicle_id)
+        ) is not None:
+            raise HTTPException(status_code=409, detail="Vehicle registration already exists.")
+        veh.registration_number = reg
+
+    if "vin" in payload:
+        vin = str(payload.get("vin") or "").strip().upper() or None
+        if vin and session.scalar(
+            select(Vehicle).where(Vehicle.vin == vin, Vehicle.id != vehicle_id)
+        ) is not None:
+            raise HTTPException(status_code=409, detail="Vehicle VIN already exists.")
+        veh.vin = vin
+
+    if "modelId" in payload or "vehicleModelId" in payload:
+        model_key = str(payload.get("modelId") or payload.get("vehicleModelId") or "").strip()
+        model = session.scalar(select(VehicleModel).where(VehicleModel.code == model_key))
+        if model is None:
+            try:
+                model = session.get(VehicleModel, UUID(model_key))
+            except ValueError:
+                model = None
+        if model is None:
+            raise HTTPException(status_code=404, detail="Vehicle model not found.")
+        veh.vehicle_model_id = model.id
+
+    if "year" in payload and payload["year"] is not None:
+        veh.manufacturing_year = int(payload["year"])
+    if "color" in payload:
+        veh.color = str(payload.get("color") or "Oxford White")
+    if "odometerKm" in payload and payload["odometerKm"] is not None:
+        odo = int(payload["odometerKm"])
+        if odo < 0:
+            raise HTTPException(status_code=400, detail="odometerKm must be non-negative.")
+        veh.odometer_km = odo
+
+    session.commit()
+    session.refresh(veh)
+    model = session.get(VehicleModel, veh.vehicle_model_id)
+    return {
+        "data": {
+            "id": str(veh.id),
+            "customer_id": str(veh.customer_id),
+            "model_id": (model.code if model else None) or str(veh.vehicle_model_id),
             "vehicle_model_id": str(veh.vehicle_model_id),
             "registration_number": veh.registration_number,
             "year": veh.manufacturing_year,

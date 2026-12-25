@@ -10,9 +10,13 @@ export type NavSection =
   | 'dashboard'
   | 'bookings'
   | 'customers'
+  | 'history'
+  | 'profile'
   | 'workshop'
   | 'inventory'
+  | 'parts_requests'
   | 'assistant'
+  | 'staff_chat'
   | 'admin';
 
 export type ServiceType = 'GENERAL' | 'REPAIR';
@@ -99,11 +103,16 @@ export interface Part {
   id: string;
   partNumber: string;
   name: string;
+  description?: string;
   category: RepairCategoryId | 'general_service';
   compatibleModelIds: string[];
   quantityAvailable: number;
+  onHandQty?: number;
+  reservedQty?: number;
+  consumedQty?: number;
   reorderThreshold: number;
   unitPrice: number;
+  isActive?: boolean;
 }
 
 export interface Booking {
@@ -117,6 +126,8 @@ export interface Booking {
   status: BookingStatus;
   startDate: string; // YYYY-MM-DD
   durationDays: number;
+  isServicePlus?: boolean;
+  repairStartDate?: string;
   createdAt: string;
   updatedAt: string;
 }

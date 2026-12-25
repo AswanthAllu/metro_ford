@@ -27,13 +27,49 @@ export interface BackendStaffChatMessage {
   created_at: string;
 }
 
+export interface BackendChecklistItem {
+  id: string;
+  service_order_id: string;
+  item_key: string;
+  label: string;
+  status: 'PENDING' | 'COMPLETED' | 'NOT_APPLICABLE';
+  na_reason?: string | null;
+}
+
+export interface BackendProposal {
+  id: string;
+  service_order_id: string;
+  revision_no: number;
+  items: Array<{ description?: string; category?: string; estimated_cost?: number; suggested_part_ids?: string[] }>;
+  estimated_total: number;
+  estimated_days: number | null;
+  suggested_parts: string[];
+  manager_status: string;
+  customer_status: string;
+}
+
+export interface BackendPartsRequest {
+  id: string;
+  part_id: string;
+  part_number: string;
+  part_name: string;
+  service_order_id: string;
+  task_id: string | null;
+  quantity: number;
+  status: string;
+  created_at: string;
+}
+
 export async function fetchDealerWorkspace(): Promise<{
   db: DealerDatabase;
   serviceTypes: BackendServiceType[];
   staffChatMessages: BackendStaffChatMessage[];
-} | null> {
+  checklists: BackendChecklistItem[];
+  proposals: BackendProposal[];
+  partsRequests: BackendPartsRequest[];
+}> {
   const res = await apiRequest<Record<string, unknown>>('/api/dealer/workspace');
-  if (!res.ok || !res.data) return null;
+  if (!res.ok || !res.data) throw new Error(res.error ?? 'Unable to load the workspace.');
   const d = res.data as Record<string, unknown[]>;
 
   const inspectionsBySr = new Map<string, Record<string, unknown>>();
@@ -83,25 +119,36 @@ export async function fetchDealerWorkspace(): Promise<{
       id: String(p.id),
       partNumber: String(p.part_number),
       name: String(p.name),
+      description: p.description ? String(p.description) : undefined,
       category: String(p.category ?? 'engine_mechanical') as DealerDatabase['parts'][number]['category'],
       compatibleModelIds: Array.isArray(p.compatible_models)
         ? (p.compatible_models as string[])
         : [],
       quantityAvailable: Number(p.quantity_available ?? 0),
+      onHandQty: Number(p.on_hand_qty ?? p.quantity_available ?? 0),
+      reservedQty: Number(p.reserved_qty ?? 0),
+      consumedQty: Number(p.consumed_qty ?? 0),
       reorderThreshold: Number(p.reorder_threshold ?? 5),
       unitPrice: Number(p.unit_price ?? 0),
+      isActive: p.is_active === undefined ? true : Boolean(p.is_active),
     })),
     bookings: ((d.bookings ?? []) as Record<string, unknown>[]).map((b) => ({
       id: String(b.id),
       bookingNumber: String(b.booking_number),
       customerId: String(b.customer_id),
       vehicleId: String(b.vehicle_id),
-      serviceType: b.service_type === 'REPAIR' ? 'REPAIR' : 'GENERAL',
+      serviceType: b.service_type === 'REPAIR' || b.service_type === 'BOTH' ? 'REPAIR' : 'GENERAL',
       requestedServiceSummary: String(b.requested_service_summary ?? ''),
       source: b.source === 'AI_ASSISTANT' ? 'AI_ASSISTANT' : 'STAFF',
       status: String(b.status) as DealerDatabase['bookings'][number]['status'],
       startDate: String(b.start_date),
       durationDays: Number(b.duration_days ?? 1),
+      isServicePlus: b.service_type === 'BOTH',
+      repairStartDate: b.service_type === 'BOTH'
+        ? ((d.bookingAllocations ?? []) as Record<string, unknown>[])
+          .filter((allocation) => allocation.booking_id === b.id && allocation.service_type === 'REPAIR')
+          .map((allocation) => String(allocation.date)).sort()[0]
+        : undefined,
       createdAt: String(b.created_at ?? ''),
       updatedAt: String(b.updated_at ?? ''),
     })),
@@ -125,7 +172,8 @@ export async function fetchDealerWorkspace(): Promise<{
         initialNotes: String(sr.initial_notes ?? ''),
         status: String(sr.status) as 'CHECKED_IN' | 'IN_PROGRESS' | 'COMPLETED',
         repairPlanStatus: String(sr.repair_plan_status ?? 'NOT_REQUIRED') as DealerDatabase['serviceRecords'][number]['repairPlanStatus'],
-        isServicePlus: false,
+        isServicePlus: ((d.bookings ?? []) as Record<string, unknown>[])
+          .some((booking) => booking.id === sr.booking_id && booking.service_type === 'BOTH'),
         proposedPartIds: [],
         workSummary: sr.work_summary ? String(sr.work_summary) : undefined,
         completedAt: sr.completed_at ? String(sr.completed_at) : undefined,
@@ -178,5 +226,8 @@ export async function fetchDealerWorkspace(): Promise<{
     db,
     serviceTypes: ((d.serviceTypes ?? []) as unknown) as BackendServiceType[],
     staffChatMessages: ((d.staffChatMessages ?? []) as unknown) as BackendStaffChatMessage[],
+    checklists: ((d.checklists ?? []) as unknown) as BackendChecklistItem[],
+    proposals: ((d.proposals ?? []) as unknown) as BackendProposal[],
+    partsRequests: ((d.partsRequests ?? []) as unknown) as BackendPartsRequest[],
   };
 }

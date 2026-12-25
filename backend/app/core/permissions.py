@@ -22,7 +22,7 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "booking.view", "booking.create", "booking.update", "booking.approve", "booking.reject", "booking.cancel",
         "customer.view", "customer.create", "customer.update",
         "vehicle.view", "vehicle.create", "vehicle.update",
-        "workshop.view", "workshop.inspect", "workshop.assign",
+        "workshop.view", "workshop.check_in", "workshop.inspect", "workshop.assign",
         "workshop.approve_repair_plan", "workshop.reject_repair_plan", "workshop.execute", "workshop.complete",
         "inventory.view", "inventory.create", "inventory.update", "inventory.adjust_stock",
         "inventory.request_parts", "inventory.approve_request", "inventory.view_movements",
@@ -34,7 +34,7 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
     "SERVICE_MANAGER": [
         "booking.view", "booking.create", "booking.update", "booking.approve", "booking.reject", "booking.cancel",
         "customer.view", "vehicle.view",
-        "workshop.view", "workshop.inspect", "workshop.assign",
+        "workshop.view", "workshop.check_in", "workshop.inspect", "workshop.assign",
         "workshop.approve_repair_plan", "workshop.reject_repair_plan", "workshop.complete",
         "inventory.view", "inventory.view_movements", "reports.view", "assistant.use", "chat.staff",
     ],
@@ -52,7 +52,7 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "booking.view", "booking.create", "booking.update", "booking.cancel",
         "customer.view", "customer.create", "customer.update",
         "vehicle.view", "vehicle.create", "vehicle.update",
-        "workshop.view", "assistant.use",
+        "workshop.view", "workshop.check_in", "assistant.use",
     ],
     "CUSTOMER": [
         "booking.view", "booking.create", "booking.cancel",
@@ -78,7 +78,10 @@ class AuthenticatedActor:
 
 
 def get_permissions_for_role(role: str) -> list[str]:
-    return list(ROLE_PERMISSIONS.get(role.upper(), []))
+    role_code = role.upper()
+    if role_code == "SERVICE_DESK_EXECUTIVE":
+        role_code = "SERVICE_DESK"
+    return list(ROLE_PERMISSIONS.get(role_code, []))
 
 
 def get_current_actor(
