@@ -64,20 +64,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshMe();
   }, [refreshMe]);
 
-  const login = useCallback(async (identifier: string, password: string, rememberMe = false, accountType?: 'CUSTOMER' | 'STAFF') => {
+  const login = useCallback(async (identifier: string, password: string, _rememberMe = false, _accountType?: 'CUSTOMER' | 'STAFF') => {
     try {
+      const cleanEmail = identifier.trim().toLowerCase();
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ identifier, password, rememberMe, ...(accountType ? { account_type: accountType } : {}) }),
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        return { ok: false, error: json?.detail ?? json?.error ?? 'Login failed.' };
+        const errMsg =
+          typeof json?.error === 'string'
+            ? json.error
+            : json?.error?.message ?? json?.detail ?? 'Invalid credentials.';
+        return { ok: false, error: errMsg };
       }
-      setUser(json?.data?.user ?? null);
-      return { ok: true };
+
+      if (json?.data?.user) {
+        setUser(json.data.user);
+        return { ok: true };
+      }
+
+      // origin/dev backend returns { access_token, token_type: "bearer" } + HttpOnly access_token cookie
+      if (json?.access_token) {
+        let sub = cleanEmail;
+        try {
+          const payloadPart = String(json.access_token).split('.')[1];
+          if (payloadPart) {
+            const decoded = JSON.parse(atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/')));
+            if (decoded?.sub) sub = String(decoded.sub);
+          }
+        } catch {
+          // ignore decode error
+        }
+        setUser({
+          id: sub,
+          email: cleanEmail,
+          username: cleanEmail,
+          fullName: cleanEmail.split('@')[0],
+          phone: '',
+          accountType: 'CUSTOMER',
+          status: 'ACTIVE',
+          branchId: 'branch_main',
+          branchName: 'Metro Ford Service',
+          roles: [{ id: 'role_customer', code: 'CUSTOMER', name: 'Customer' }],
+          permissions: ['booking.view', 'booking.create', 'booking.cancel', 'vehicle.view', 'vehicle.create', 'assistant.use'],
+          sessionId: 'jwt',
+        });
+        return { ok: true };
+      }
+
+      return { ok: false, error: 'Unexpected response from authentication server.' };
     } catch {
       return { ok: false, error: 'Unable to reach authentication server.' };
     }

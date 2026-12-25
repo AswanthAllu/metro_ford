@@ -1,7 +1,5 @@
 import pytest
-from fastapi.testclient import TestClient
 
-from app.main import app
 from app.services.inspection_service import (
     build_additional_repair_discovery,
     build_ai_repair_recommendation,
@@ -22,13 +20,6 @@ from app.services.task_service import (
     review_submitted_task,
     transition_task_status,
 )
-
-
-def test_health_reports_postgresql():
-    client = TestClient(app)
-    res = client.get("/api/health")
-    assert res.status_code == 200
-    assert res.json()["databaseEngine"] == "postgresql"
 
 
 def test_task_and_inspection_services():

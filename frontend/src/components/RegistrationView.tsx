@@ -61,18 +61,22 @@ export function RegistrationView({ onBackToLogin }: RegistrationViewProps) {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/register/customer', {
+      const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          full_name: fullName.trim(),
+          name: fullName.trim(),
           email: email.trim().toLowerCase(),
           password,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setApiError(json?.detail ?? json?.error ?? 'Registration failed. Please check your details.');
+        const errMsg =
+          typeof json?.error === 'string'
+            ? json.error
+            : json?.error?.message ?? json?.detail ?? 'Registration failed. Please check your details.';
+        setApiError(errMsg);
         return;
       }
 
