@@ -7,7 +7,7 @@
 As a customer, I want to register and manage my vehicle information.
 
 ## Acceptance Criteria
-1. Customers can register.
+1. Customers can register using the customer authentication implementation in P0-05.
 2. Customers can update their contact information.
 3. Customers can add multiple vehicles.
 4. Each vehicle belongs to one customer.

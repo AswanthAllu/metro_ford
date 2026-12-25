@@ -25,6 +25,9 @@ All IDs are UUIDs. Fields marked nullable may be NULL; a default does not imply 
 | `id` | UUID | Primary key |
 | `name` | VARCHAR(150) | NOT NULL |
 | `email` | VARCHAR(255) | UNIQUE, nullable |
+| `password_hash` | VARCHAR(255) | NOT NULL; complete encoded Argon2id hash |
+
+Customer profile and authentication use this table; do not create a separate customer authentication table or salt column. Handle existing customers without passwords through a secure enrollment or reset migration as described in P0-05.
 
 ### `vehicle_models`
 
@@ -56,7 +59,10 @@ All IDs are UUIDs. Fields marked nullable may be NULL; a default does not imply 
 | `password_hash` | TEXT | NOT NULL |
 | `role` | VARCHAR(30) | NOT NULL; e.g. MANAGER, TECHNICIAN, ADMIN |
 | `skills` | JSONB | Nullable; technician skills |
-| `shift_start` | TIME | Nullable |
+| `is_active` | BOOLEAN | NOT NULL, DEFAULT TRUE |
+| `display_code` | VARCHAR(30) | UNIQUE, NOT NULL; human-readable staff code |
+
+Generate a stable, unique staff display code, such as `EMP-000001`, when creating a user. Backfill existing users with distinct codes in the migration. Keep UUID `id` as the primary key and all staff foreign keys unchanged.
 
 ### `service_types`
 
@@ -121,6 +127,7 @@ All IDs are UUIDs. Fields marked nullable may be NULL; a default does not imply 
 | Column | PostgreSQL type | Constraints |
 | --- | --- | --- |
 | `id` | UUID | Primary key |
+| `display_code` | VARCHAR(30) | UNIQUE, NOT NULL; human-readable task code |
 | `service_order_id` | UUID | Foreign key, NOT NULL |
 | `description` | TEXT | NOT NULL |
 | `task_type` | VARCHAR(30) | NOT NULL; SERVICE, REPAIR, INSPECTION |
@@ -132,6 +139,8 @@ All IDs are UUIDs. Fields marked nullable may be NULL; a default does not imply 
 | `started_at` | TIMESTAMP | Nullable |
 | `completed_at` | TIMESTAMP | Nullable |
 | `manager_approved_at` | TIMESTAMP | Nullable |
+
+Generate a stable, unique display code, such as `TASK-000001`, for every service task, including general service, repair and inspection tasks. Backfill existing tasks with distinct codes in the migration. Keep UUID `id` as the primary key and task foreign keys unchanged.
 
 ### `parts`
 
