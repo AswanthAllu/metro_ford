@@ -12,5 +12,5 @@ As a technician, I want to record the parts actually used during repair.
 3. Consumed quantity reduces physical stock (`on_hand_qty`).
 4. Corresponding reserved quantity (`reserved_qty`) is released.
 5. Unused reservations can be released.
-6. Every stock movement is recorded in `stock_transactions`.
+6. Every stock movement is recorded for audit.
 7. Duplicate requests cannot deduct the same stock twice.
