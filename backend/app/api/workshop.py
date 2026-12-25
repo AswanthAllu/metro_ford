@@ -1,9 +1,10 @@
 """PostgreSQL-backed Workshop, Inspection, Parts Reservation, and Scheduling API."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy import func, select
@@ -14,6 +15,7 @@ from app.config import Settings, get_settings
 from app.core.permissions import AuthenticatedActor, require_permission
 from app.db.models import (
     Booking,
+    BookingAllocation,
     Inspection,
     InventoryStock,
     Part,
@@ -29,6 +31,7 @@ from app.db.models import (
     VehicleModel,
 )
 from app.db.session import get_session
+from app.repositories.booking import BookingRepository
 from app.services.inspection_service import build_ai_repair_recommendation
 from app.services.scheduling_service import generate_scheduling_suggestions
 
@@ -76,13 +79,16 @@ def _serialize_task(t: ServiceTask) -> dict[str, Any]:
 @router.post("/services/check-in", status_code=status.HTTP_201_CREATED)
 def check_in_service_order(
     payload: dict[str, Any] = Body(...),
-    _actor: AuthenticatedActor = Depends(require_permission("workshop.view")),
+    _actor: AuthenticatedActor = Depends(require_permission("booking.update")),
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
     raw_booking_id = str(payload.get("booking_id") or "").strip()
     if not raw_booking_id:
         raise HTTPException(status_code=400, detail="booking_id is required.")
-    booking_uuid = UUID(raw_booking_id)
+    try:
+        booking_uuid = UUID(raw_booking_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid booking_id UUID.") from exc
 
     booking = session.get(Booking, booking_uuid)
     if booking is None:
@@ -264,9 +270,23 @@ def run_ai_repair_analysis(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
+    so = session.get(ServiceOrder, sr_id)
+    if so is None:
+        raise HTTPException(status_code=404, detail="Service order not found.")
+
+    vehicle_label = "Ford Vehicle"
+    booking = session.get(Booking, so.booking_id)
+    if booking is not None:
+        vehicle = session.get(Vehicle, booking.vehicle_id)
+        if vehicle is not None:
+            vm = session.get(VehicleModel, vehicle.vehicle_model_id)
+            model_name = vm.model_name if vm is not None else "Ford"
+            year = vehicle.manufacturing_year or 2024
+            vehicle_label = f"{year} {model_name} ({vehicle.registration_number})"
+
     plan = ServiceManagerAgent(session, settings).analyze_inspection(
         service_order_id=str(sr_id),
-        vehicle_label="Ford Vehicle",
+        vehicle_label=vehicle_label,
     )
     if plan is None:
         raise HTTPException(
@@ -345,8 +365,58 @@ def review_repair_plan(
         latest_prop.manager_status = decision
         if payload.get("customer_approved"):
             latest_prop.customer_status = "APPROVED"
+
+    if decision == "APPROVED":
+        booking = session.get(Booking, so.booking_id)
+        requested_days = payload.get("duration_days")
+        if booking is not None and (so.service_type == "GENERAL" or requested_days is not None):
+            duration_days = max(1, int(requested_days or booking.duration_days or 1))
+            start_date = booking.booking_date.date()
+            repo = BookingRepository(session)
+            repair_limit = get_settings().repair_daily_capacity
+            new_days = [start_date + timedelta(days=i) for i in range(duration_days)]
+            for day in new_days:
+                repo.acquire_capacity_lock(day)
+                used = repo.count_active_by_date_and_categories(
+                    day, ("REPAIR", "BOTH"), exclude_booking_id=booking.id
+                )
+                if used >= repair_limit:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=f"Repair daily capacity is full for {day.isoformat()}.",
+                    )
+
+            so.service_type = "REPAIR"
+            booking.duration_days = duration_days
+            repair_type = session.scalar(
+                select(ServiceType).where(ServiceType.category == "REPAIR")
+            )
+            if repair_type is not None:
+                booking.service_type_id = repair_type.id
+
+            existing_allocs = session.scalars(
+                select(BookingAllocation).where(BookingAllocation.booking_id == booking.id)
+            ).all()
+            for row in existing_allocs:
+                session.delete(row)
+            session.flush()
+            for day in new_days:
+                session.add(
+                    BookingAllocation(
+                        booking_id=booking.id,
+                        allocation_date=day,
+                        service_category="REPAIR",
+                    )
+                )
+
     session.commit()
-    return {"data": {"service_order_id": str(sr_id), "repair_plan_status": decision}}
+    return {
+        "data": {
+            "service_order_id": str(sr_id),
+            "repair_plan_status": decision,
+            "service_type": so.service_type,
+        }
+    }
 
 
 @router.post("/services/{sr_id}/assign", status_code=status.HTTP_201_CREATED)
@@ -364,6 +434,58 @@ def assign_task(
     tech = session.get(User, tech_uuid)
     if tech is None or not tech.is_active:
         raise HTTPException(status_code=404, detail="Active technician not found.")
+
+    required_skill = str(payload.get("required_skill") or "general_service").strip()
+    tech_skills = [str(s) for s in (tech.skills or [])]
+    if tech_skills and required_skill not in tech_skills:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Technician {tech.name} does not hold required skill '{required_skill}'.",
+        )
+
+    ist_tz = ZoneInfo("Asia/Kolkata")
+    ist_today = datetime.now(ist_tz).date()
+    ist_start = datetime.combine(ist_today, time.min, tzinfo=ist_tz)
+    ist_end = ist_start + timedelta(days=1)
+    utc_start = ist_start.astimezone(UTC).replace(tzinfo=None)
+    utc_end = ist_end.astimezone(UTC).replace(tzinfo=None)
+
+    other_tech_on_vehicle = session.scalar(
+        select(ServiceTask).where(
+            ServiceTask.service_order_id == sr_id,
+            ServiceTask.assigned_user_id.is_not(None),
+            ServiceTask.assigned_user_id != tech_uuid,
+            (ServiceTask.status != "COMPLETED")
+            | (
+                (ServiceTask.status == "COMPLETED")
+                & (ServiceTask.completed_at >= utc_start)
+                & (ServiceTask.completed_at < utc_end)
+            ),
+        )
+    )
+    if other_tech_on_vehicle is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only one technician may work on a vehicle per working day.",
+        )
+
+    tech_on_other_vehicle = session.scalar(
+        select(ServiceTask).where(
+            ServiceTask.assigned_user_id == tech_uuid,
+            ServiceTask.service_order_id != sr_id,
+            (ServiceTask.status != "COMPLETED")
+            | (
+                (ServiceTask.status == "COMPLETED")
+                & (ServiceTask.completed_at >= utc_start)
+                & (ServiceTask.completed_at < utc_end)
+            ),
+        )
+    )
+    if tech_on_other_vehicle is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Technician {tech.name} is already assigned to another vehicle today.",
+        )
 
     title = str(payload.get("title") or "Service Task").strip()
     dup = session.scalar(
@@ -385,7 +507,7 @@ def assign_task(
         service_order_id=sr_id,
         description=title,
         task_type=so.service_type,
-        required_skill=str(payload.get("required_skill") or "general_service"),
+        required_skill=required_skill,
         assigned_user_id=tech_uuid,
         status="ASSIGNED",
         assigned_at=now,
@@ -517,6 +639,11 @@ def consume_parts(
     task = session.get(ServiceTask, task_id)
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found.")
+    if actor.role == "TECHNICIAN" and task.assigned_user_id != actor.id:
+        raise HTTPException(
+            status_code=403,
+            detail="Technicians can only log parts for their own assigned tasks.",
+        )
 
     part_id = UUID(str(payload["part_id"]))
     quantity = int(payload.get("quantity") or 1)

@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.agents.config import is_vertex_configured
 from app.config import Settings, get_settings
 from app.db.session import get_session
 from app.services.health import check_readiness
@@ -40,6 +41,7 @@ def health(
         ok=True,
         service="metro-ford-api",
         database="connected",
-        ai_configured=bool(settings.gemini_api_key and settings.gemini_api_key.get_secret_value()),
+        ai_configured=is_vertex_configured(settings)
+        or bool(settings.gemini_api_key and settings.gemini_api_key.get_secret_value()),
         version="0.1.0",
     )

@@ -2,7 +2,7 @@ import os
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/metro_ford")
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-for-mvp-unification-32-chars")
 
 from app.db.models import Booking, User  # noqa: E402

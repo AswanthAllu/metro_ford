@@ -1,10 +1,13 @@
 """Service Manager AI Agent for inspection analysis and repair plan proposals."""
 
+import logging
 from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.agents.config import get_vertex_client, is_vertex_configured
+logger = logging.getLogger(__name__)
+
+from app.agents.config import get_vertex_client, is_vertex_configured, make_genai_tools
 from app.agents.service_manager_agent.prompt import SERVICE_MANAGER_SYSTEM_PROMPT
 from app.agents.service_manager_agent.tools import ServiceManagerTools
 from app.config import Settings
@@ -49,12 +52,12 @@ class ServiceManagerAgent:
                     ),
                     config=types.GenerateContentConfig(
                         system_instruction=SERVICE_MANAGER_SYSTEM_PROMPT,
-                        tools=[
+                        tools=make_genai_tools([
                             self._tools.get_latest_inspection,
                             self._tools.get_parts_catalogue_with_stock,
                             self._tools.list_eligible_technicians,
                             self._tools.get_service_order_summary,
-                        ],
+                        ]),
                         temperature=0.2,
                         max_output_tokens=250,
                         thinking_config=types.ThinkingConfig(thinking_budget=0),
@@ -64,6 +67,7 @@ class ServiceManagerAgent:
                     proposal["aiNarrative"] = response.text
                 proposal["mode"] = "VERTEX_AI"
             except Exception:
+                logger.exception("Vertex AI ServiceManagerAgent.analyze_inspection failed")
                 proposal["mode"] = "DEMO_MODE"
         else:
             proposal["mode"] = "DEMO_MODE"

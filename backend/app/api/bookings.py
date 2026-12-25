@@ -1,15 +1,16 @@
 from datetime import date, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.customers import get_current_customer
 from app.config import Settings, get_settings
 from app.core.permissions import AuthenticatedActor, get_current_actor, get_permissions_for_role
-from app.db.models import Customer
+from app.db.models import Customer, Vehicle, VehicleModel
 from app.db.session import get_session
 from app.repositories.booking import BookingRepository
 from app.repositories.vehicle import VehicleRepository
@@ -23,7 +24,8 @@ class BookingCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     customer_id: UUID | None = None
-    vehicle_id: UUID
+    vehicle_id: UUID | None = None
+    vehicle_model_id: UUID | None = None
     service_type_id: UUID
     booking_date: datetime
     customer_concern: str | None = None
@@ -134,6 +136,7 @@ def create_booking(
     payload: BookingCreateRequest,
     actor: AuthenticatedActor = Depends(get_booking_actor),
     service: BookingService = Depends(get_booking_service),
+    session: Session = Depends(get_session),
 ) -> BookingResponse:
     if actor.account_type == "STAFF":
         if "booking.create" not in actor.permissions:
@@ -150,9 +153,41 @@ def create_booking(
     else:
         target_customer_id = actor.id
 
+    target_vehicle_id = payload.vehicle_id
+    if target_vehicle_id is None:
+        if payload.vehicle_model_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Provide either vehicle_id or vehicle_model_id.",
+            )
+        model = session.get(VehicleModel, payload.vehicle_model_id)
+        if model is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Vehicle model not found.",
+            )
+        existing_vehicle = session.scalar(
+            select(Vehicle).where(
+                Vehicle.customer_id == target_customer_id,
+                Vehicle.vehicle_model_id == model.id,
+            )
+        )
+        if existing_vehicle is None:
+            existing_vehicle = Vehicle(
+                customer_id=target_customer_id,
+                vehicle_model_id=model.id,
+                registration_number=f"FD-{uuid4().hex[:6].upper()}",
+                manufacturing_year=2025,
+                color="Oxford White",
+                odometer_km=0,
+            )
+            session.add(existing_vehicle)
+            session.flush()
+        target_vehicle_id = existing_vehicle.id
+
     booking = service.create_booking(
         customer_id=target_customer_id,
-        vehicle_id=payload.vehicle_id,
+        vehicle_id=target_vehicle_id,
         service_type_id=payload.service_type_id,
         booking_date=payload.booking_date,
         customer_concern=payload.customer_concern,

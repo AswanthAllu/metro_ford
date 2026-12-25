@@ -55,8 +55,9 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "workshop.view", "assistant.use",
     ],
     "CUSTOMER": [
-        "booking.view", "booking.create", "booking.cancel",
-        "vehicle.view", "vehicle.create", "assistant.use",
+        "booking.view", "booking.create", "booking.update", "booking.cancel",
+        "vehicle.view", "vehicle.create", "vehicle.update",
+        "assistant.use",
     ],
 }
 
@@ -78,7 +79,10 @@ class AuthenticatedActor:
 
 
 def get_permissions_for_role(role: str) -> list[str]:
-    return list(ROLE_PERMISSIONS.get(role.upper(), []))
+    normalized = role.upper()
+    if normalized == "MANAGER":
+        normalized = "SERVICE_MANAGER"
+    return list(ROLE_PERMISSIONS.get(normalized, []))
 
 
 def get_current_actor(

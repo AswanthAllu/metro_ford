@@ -17,7 +17,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.db.models import User, UserInvitation
+from app.db.models import Customer, User, UserInvitation
 from app.db.session import get_session
 from app.repositories.customer import CustomerRepository
 from app.services.auth import CustomerAuthService, rate_limiter, validate_password_strength
@@ -328,6 +328,21 @@ def login_customer(
         password=password,
         client_key=client_host,
     )
+    customer = session.scalar(select(Customer).where(Customer.email == clean_id))
+    user_payload: dict[str, Any] | None = None
+    if customer is not None:
+        cust_actor = AuthenticatedActor(
+            id=customer.id,
+            email=customer.email or clean_id,
+            full_name=customer.name,
+            role="CUSTOMER",
+            account_type="CUSTOMER",
+            permissions=get_permissions_for_role("CUSTOMER"),
+            is_active=True,
+            username=customer.email or clean_id,
+            phone=customer.phone,
+        )
+        user_payload = {"user": _serialize_actor(cust_actor)}
     response.set_cookie(
         key="access_token",
         value=token,
@@ -336,7 +351,7 @@ def login_customer(
         secure=settings.cookie_secure,
         max_age=settings.jwt_expire_minutes * 60,
     )
-    return TokenResponse(access_token=token)
+    return TokenResponse(access_token=token, data=user_payload)
 
 
 @router.get("/me")

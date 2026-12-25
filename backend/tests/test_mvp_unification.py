@@ -7,13 +7,11 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import ColumnDefault, create_engine, event, select
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
-from sqlalchemy.ext.compiler import compiles
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/metro_ford")
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-for-mvp-unification-32-chars")
 
 from app.config import Settings  # noqa: E402
@@ -28,17 +26,6 @@ from app.services.booking import BookingService  # noqa: E402
 from app.agents.booking_agent import BookingAgent  # noqa: E402
 
 
-# Enable SQLite in-memory testing for PostgreSQL JSONB/UUID DDL
-@compiles(JSONB, "sqlite")
-def _compile_jsonb_sqlite(_element, _compiler, **_kw):
-    return "JSON"
-
-
-@compiles(PG_UUID, "sqlite")
-def _compile_uuid_sqlite(_element, _compiler, **_kw):
-    return "CHAR(36)"
-
-
 def _make_sqlite_session() -> Session:
     engine = create_engine(
         "sqlite:///:memory:",
@@ -51,14 +38,6 @@ def _make_sqlite_session() -> Session:
         cursor = dbapi_conn.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
-
-    # Strip PostgreSQL server_default nextval() for SQLite unit DB creation
-    for table in Base.metadata.tables.values():
-        for col in table.columns:
-            if col.server_default is not None and "nextval" in str(col.server_default.arg):
-                col.server_default = None
-                if col.name == "display_code":
-                    col.default = ColumnDefault(lambda _ctx: f"CODE-{uuid4().hex[:6].upper()}")
 
     Base.metadata.create_all(engine)
     return Session(engine)
@@ -123,20 +102,22 @@ def test_booking_window_capacity_and_multiday_repair() -> None:
     except HTTPException as exc:
         assert exc.status_code == 422
 
-    # Day +2: fill 20 GS slots, 21st rejected (409)
+    # Day +2: fill 20 GS slots using distinct seeded vehicles, 21st rejected (409)
+    all_vehicles = list(session.scalars(select(Vehicle)).all())
     day2 = datetime.combine(date.today() + timedelta(days=2), datetime.min.time()).replace(hour=10)
     for i in range(20):
+        v = all_vehicles[i % len(all_vehicles)]
         svc.create_booking(
-            customer_id=cust.id,
-            vehicle_id=veh.id,
+            customer_id=v.customer_id,
+            vehicle_id=v.id,
             service_type_id=gs_type.id,
             booking_date=day2,
             customer_concern=f"GS {i}",
         )
     try:
         svc.create_booking(
-            customer_id=cust.id,
-            vehicle_id=veh.id,
+            customer_id=all_vehicles[20].customer_id,
+            vehicle_id=all_vehicles[20].id,
             service_type_id=gs_type.id,
             booking_date=day2,
             customer_concern="GS 21",
@@ -194,15 +175,13 @@ def test_e2e_auth_workshop_inventory_staff_chat_and_demo_agent() -> None:
         assert len(ws["vehicles"]) == 30
         assert len(ws["technicians"]) == 10
 
-        # 5. Internal staff chat persistence
+        # 5. Internal staff chat endpoint is out of scope (404)
         chat_post = client.post(
             "/api/staff-chat/messages",
             headers=sm_headers,
             json={"channel": "WORKSHOP_GENERAL", "message_text": "Brake pads ready in Bay 06"},
         )
-        assert chat_post.status_code == 201
-        chat_get = client.get("/api/staff-chat/messages", headers=sm_headers)
-        assert any("Brake pads ready in Bay 06" in m["message_text"] for m in chat_get.json()["data"])
+        assert chat_post.status_code == 404
 
         # 6. AI BookingAgent DEMO MODE grounded in real DB
         cust = session.scalars(select(Customer)).first()

@@ -31,8 +31,29 @@ class BookingRepository:
                 {"key": lock_key},
             )
 
+    def has_active_duplicate_booking(
+        self, *, vehicle_id: UUID, target_date: date, category: str
+    ) -> bool:
+        start_dt = datetime.combine(target_date, time.min)
+        end_dt = datetime.combine(target_date, time.max)
+        stmt = (
+            select(Booking.id)
+            .join(ServiceType, Booking.service_type_id == ServiceType.id)
+            .where(
+                Booking.vehicle_id == vehicle_id,
+                Booking.status != "CANCELLED",
+                Booking.booking_date >= start_dt,
+                Booking.booking_date <= end_dt,
+                ServiceType.category == category,
+            )
+        )
+        return self._session.scalar(stmt) is not None
+
     def count_active_by_date_and_categories(
-        self, target_date: date, categories: tuple[str, ...]
+        self,
+        target_date: date,
+        categories: tuple[str, ...],
+        exclude_booking_id: UUID | None = None,
     ) -> int:
         # Prefer BookingAllocation when rows exist for multi-day & single-day slots
         mapped_categories = set()
@@ -53,6 +74,8 @@ class BookingRepository:
                 BookingAllocation.service_category.in_(tuple(mapped_categories)),
             )
         )
+        if exclude_booking_id is not None:
+            alloc_stmt = alloc_stmt.where(Booking.id != exclude_booking_id)
         alloc_count = int(self._session.scalar(alloc_stmt) or 0)
 
         # Also count legacy bookings that do not have BookingAllocation rows
@@ -72,6 +95,8 @@ class BookingRepository:
                 ~subq.exists(),
             )
         )
+        if exclude_booking_id is not None:
+            legacy_stmt = legacy_stmt.where(Booking.id != exclude_booking_id)
         legacy_count = int(self._session.scalar(legacy_stmt) or 0)
         return alloc_count + legacy_count
 

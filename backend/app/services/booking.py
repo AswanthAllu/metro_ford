@@ -23,13 +23,31 @@ class BookingService:
         self._repair_capacity = repair_capacity
         self._booking_window_days = booking_window_days
 
-    def get_daily_capacity(self, target_date: date) -> dict[str, int]:
-        gs_used = self._booking_repo.count_active_by_date_and_categories(
-            target_date, ("SERVICE", "BOTH")
-        )
-        repair_used = self._booking_repo.count_active_by_date_and_categories(
-            target_date, ("REPAIR", "BOTH")
-        )
+    def get_daily_capacity(
+        self, target_date: date, exclude_booking_id: UUID | None = None
+    ) -> dict[str, int]:
+        if exclude_booking_id is not None:
+            try:
+                gs_used = self._booking_repo.count_active_by_date_and_categories(
+                    target_date, ("SERVICE", "BOTH"), exclude_booking_id=exclude_booking_id
+                )
+                repair_used = self._booking_repo.count_active_by_date_and_categories(
+                    target_date, ("REPAIR", "BOTH"), exclude_booking_id=exclude_booking_id
+                )
+            except TypeError:
+                gs_used = self._booking_repo.count_active_by_date_and_categories(
+                    target_date, ("SERVICE", "BOTH")
+                )
+                repair_used = self._booking_repo.count_active_by_date_and_categories(
+                    target_date, ("REPAIR", "BOTH")
+                )
+        else:
+            gs_used = self._booking_repo.count_active_by_date_and_categories(
+                target_date, ("SERVICE", "BOTH")
+            )
+            repair_used = self._booking_repo.count_active_by_date_and_categories(
+                target_date, ("REPAIR", "BOTH")
+            )
         return {
             "general_service_limit": self._gs_capacity,
             "general_service_available": max(0, self._gs_capacity - gs_used),
@@ -52,24 +70,34 @@ class BookingService:
             )
 
     def suggest_alternative_dates(
-        self, start_date: date, category: str, duration_days: int = 1
+        self,
+        start_date: date,
+        category: str,
+        duration_days: int = 1,
+        exclude_booking_id: UUID | None = None,
     ) -> list[str]:
         today = date.today()
         max_date = today + timedelta(days=self._booking_window_days)
         suggestions: list[str] = []
         cursor = today
         while cursor <= max_date:
-            if cursor != start_date and self._has_consecutive_capacity(cursor, category, duration_days):
+            if cursor != start_date and self._has_consecutive_capacity(
+                cursor, category, duration_days, exclude_booking_id=exclude_booking_id
+            ):
                 suggestions.append(cursor.isoformat())
             cursor += timedelta(days=1)
         return suggestions
 
     def _has_consecutive_capacity(
-        self, start_date: date, category: str, duration_days: int
+        self,
+        start_date: date,
+        category: str,
+        duration_days: int,
+        exclude_booking_id: UUID | None = None,
     ) -> bool:
         for offset in range(duration_days):
             day = start_date + timedelta(days=offset)
-            cap = self.get_daily_capacity(day)
+            cap = self.get_daily_capacity(day, exclude_booking_id=exclude_booking_id)
             if category in ("SERVICE", "BOTH") and cap["general_service_available"] <= 0:
                 return False
             if category in ("REPAIR", "BOTH") and cap["repair_available"] <= 0:
@@ -77,7 +105,11 @@ class BookingService:
         return True
 
     def _ensure_capacity_for_dates(
-        self, start_date: date, category: str, duration_days: int = 1
+        self,
+        start_date: date,
+        category: str,
+        duration_days: int = 1,
+        exclude_booking_id: UUID | None = None,
     ) -> list[tuple[date, str]]:
         allocations: list[tuple[date, str]] = []
         alloc_cat = "GENERAL" if category == "SERVICE" else "REPAIR"
@@ -87,16 +119,20 @@ class BookingService:
             if hasattr(self._booking_repo, "acquire_capacity_lock"):
                 self._booking_repo.acquire_capacity_lock(day)
 
-            cap = self.get_daily_capacity(day)
+            cap = self.get_daily_capacity(day, exclude_booking_id=exclude_booking_id)
             if category in ("SERVICE", "BOTH") and cap["general_service_available"] <= 0:
-                alts = self.suggest_alternative_dates(start_date, category, duration_days)
+                alts = self.suggest_alternative_dates(
+                    start_date, category, duration_days, exclude_booking_id=exclude_booking_id
+                )
                 alt_msg = f" Suggested available dates: {', '.join(alts)}." if alts else ""
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail=f"General Service daily capacity is full for {day.isoformat()}.{alt_msg}",
                 )
             if category in ("REPAIR", "BOTH") and cap["repair_available"] <= 0:
-                alts = self.suggest_alternative_dates(start_date, category, duration_days)
+                alts = self.suggest_alternative_dates(
+                    start_date, category, duration_days, exclude_booking_id=exclude_booking_id
+                )
                 alt_msg = f" Suggested available dates: {', '.join(alts)}." if alts else ""
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
@@ -155,6 +191,15 @@ class BookingService:
 
         service_type = self._booking_repo.get_service_type(service_type_id)
         category = service_type.category if service_type is not None else "SERVICE"
+        if hasattr(self._booking_repo, "has_active_duplicate_booking") and self._booking_repo.has_active_duplicate_booking(
+            vehicle_id=vehicle_id,
+            target_date=booking_date.date(),
+            category=category,
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"An active {category} booking already exists for this vehicle on {booking_date.date().isoformat()}.",
+            )
         effective_days = 1 if category == "SERVICE" else max(1, duration_days)
 
         allocations = self._ensure_capacity_for_dates(
@@ -215,7 +260,10 @@ class BookingService:
         category = service_type.category if service_type is not None else "SERVICE"
         duration_days = getattr(booking, "duration_days", 1) or 1
         allocations = self._ensure_capacity_for_dates(
-            new_booking_date.date(), category, duration_days
+            new_booking_date.date(),
+            category,
+            duration_days,
+            exclude_booking_id=booking.id,
         )
         try:
             return self._booking_repo.update_booking_date(

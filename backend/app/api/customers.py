@@ -37,9 +37,9 @@ def get_current_customer(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> Customer:
-    token = request.cookies.get("access_token") or (
+    token = (
         credentials.credentials if credentials else None
-    )
+    ) or request.cookies.get("access_token")
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
