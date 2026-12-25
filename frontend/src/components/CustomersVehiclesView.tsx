@@ -1,0 +1,603 @@
+import React, { useMemo, useState } from 'react';
+import { Car, Plus, Search, UserPlus } from 'lucide-react';
+import { DealerDatabase, STATUS_LABELS } from '../types/dealer';
+import { formatDateTimeLocal, lookupWarranty } from '../services/dealerStore';
+import { Modal } from './ui/Modal';
+import { bookingStatusTextClass, warrantyStateLabel, warrantyStateTextClass } from './ui/statusStyles';
+
+interface CustomersVehiclesViewProps {
+  db: DealerDatabase;
+  addCustomerOpen: boolean;
+  onSetAddCustomerOpen: (open: boolean) => void;
+  onCreateCustomer: (input: { fullName: string; phone: string; email: string; address: string }) => {
+    ok: boolean;
+    error?: string;
+    customerId?: string;
+  };
+  onCreateVehicle: (input: {
+    customerId: string;
+    modelId: string;
+    registrationNumber: string;
+    vin: string;
+    year: number;
+    color: string;
+    odometerKm: number;
+  }) => { ok: boolean; error?: string; vehicleId?: string };
+}
+
+export function CustomersVehiclesView({
+  db,
+  addCustomerOpen,
+  onSetAddCustomerOpen,
+  onCreateCustomer,
+  onCreateVehicle,
+}: CustomersVehiclesViewProps) {
+  const [search, setSearch] = useState('');
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>(db.customers[0]?.id ?? '');
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+  const [addVehicleOpen, setAddVehicleOpen] = useState(false);
+
+  // Add Customer form
+  const [custName, setCustName] = useState('');
+  const [custPhone, setCustPhone] = useState('');
+  const [custEmail, setCustEmail] = useState('');
+  const [custAddress, setCustAddress] = useState('');
+  const [custError, setCustError] = useState<string | null>(null);
+
+  // Add Vehicle form
+  const [vehModelId, setVehModelId] = useState(db.vehicleModels[0]?.id ?? 'f150');
+  const [vehReg, setVehReg] = useState('');
+  const [vehVin, setVehVin] = useState('');
+  const [vehYear, setVehYear] = useState(2024);
+  const [vehColor, setVehColor] = useState('Oxford White');
+  const [vehOdo, setVehOdo] = useState(12000);
+  const [vehError, setVehError] = useState<string | null>(null);
+
+  const filteredCustomers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return db.customers;
+    return db.customers.filter((c) => {
+      const custVehicles = db.vehicles.filter((v) => v.customerId === c.id);
+      return (
+        c.fullName.toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q) ||
+        custVehicles.some(
+          (v) =>
+            v.registrationNumber.toLowerCase().includes(q) ||
+            v.vin.toLowerCase().includes(q),
+        )
+      );
+    });
+  }, [db.customers, db.vehicles, search]);
+
+  const activeCustomer =
+    db.customers.find((c) => c.id === selectedCustomerId) ?? filteredCustomers[0] ?? db.customers[0];
+
+  const customerVehicles = activeCustomer
+    ? db.vehicles.filter((v) => v.customerId === activeCustomer.id)
+    : [];
+
+  const activeVehicle =
+    (selectedVehicleId ? customerVehicles.find((v) => v.id === selectedVehicleId) : undefined) ??
+    customerVehicles[0];
+
+  const handleCustomerSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCustError(null);
+    const res = onCreateCustomer({
+      fullName: custName,
+      phone: custPhone,
+      email: custEmail,
+      address: custAddress,
+    });
+    if (!res.ok) {
+      setCustError(res.error ?? 'Failed to add customer.');
+      return;
+    }
+    if (res.customerId) setSelectedCustomerId(res.customerId);
+    setCustName('');
+    setCustPhone('');
+    setCustEmail('');
+    setCustAddress('');
+    onSetAddCustomerOpen(false);
+  };
+
+  const handleVehicleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeCustomer) return;
+    setVehError(null);
+    const res = onCreateVehicle({
+      customerId: activeCustomer.id,
+      modelId: vehModelId,
+      registrationNumber: vehReg,
+      vin: vehVin,
+      year: vehYear,
+      color: vehColor,
+      odometerKm: vehOdo,
+    });
+    if (!res.ok) {
+      setVehError(res.error ?? 'Failed to register vehicle.');
+      return;
+    }
+    if (res.vehicleId) setSelectedVehicleId(res.vehicleId);
+    setVehReg('');
+    setVehVin('');
+    setAddVehicleOpen(false);
+  };
+
+  const warranty = activeVehicle ? lookupWarranty(db, activeVehicle.id) : undefined;
+  const vehicleBookings = activeVehicle
+    ? db.bookings.filter((b) => b.vehicleId === activeVehicle.id)
+    : [];
+  const vehicleHistory = activeVehicle
+    ? db.serviceRecords
+        .filter((s) => s.vehicleId === activeVehicle.id)
+        .sort((a, b) => b.checkInAt.localeCompare(a.checkInAt))
+    : [];
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Left Directory Column */}
+      <section className="lg:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col max-h-[340px] lg:max-h-[calc(100vh-196px)]">
+        <div className="p-4 border-b border-slate-200 space-y-3">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, phone, plate or VIN..."
+              className="w-full pl-9 pr-3 py-2 text-[13.5px] bg-slate-50 border border-slate-200 rounded-lg focus:bg-white"
+            />
+          </div>
+          <p className="text-[12.5px] text-slate-500 font-mono tabular-nums">
+            Showing {filteredCustomers.length} of {db.customers.length} customers
+          </p>
+        </div>
+
+        <div className="overflow-y-auto divide-y divide-slate-100">
+          {filteredCustomers.length === 0 ? (
+            <div className="p-6 text-center text-[13.5px] text-slate-500">
+              {db.customers.length === 0
+                ? 'No customers registered yet.'
+                : 'No customers match your search.'}
+            </div>
+          ) : (
+            filteredCustomers.map((c) => {
+              const vehCount = db.vehicles.filter((v) => v.customerId === c.id).length;
+              const isSelected = activeCustomer?.id === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCustomerId(c.id);
+                    setSelectedVehicleId(null);
+                  }}
+                  className={`w-full text-left px-4 py-3 transition-colors ${
+                    isSelected ? 'bg-[#e6f6fc]' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-sm font-medium truncate ${isSelected ? 'text-[#0077a8]' : 'text-[#1b2430]'}`}>
+                      {c.fullName}
+                    </span>
+                    <span className="text-[12.5px] font-mono tabular-nums text-slate-500 shrink-0">
+                      {vehCount} veh
+                    </span>
+                  </div>
+                  <p className="text-[13.5px] font-mono text-slate-500 mt-0.5">{c.phone}</p>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* Right Customer & Vehicle Detail Column */}
+      <section className="lg:col-span-8 space-y-6">
+        {!activeCustomer ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-10 text-center space-y-3">
+            <h2 className="text-base font-semibold text-[#1b2430]">No Customer Records Yet</h2>
+            <p className="text-sm text-slate-500 max-w-md mx-auto">
+              Register a customer to add their Ford vehicles, inspect warranty status, and track complete service history.
+            </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => onSetAddCustomerOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-md hover:bg-[#006891] transition-colors"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                Add First Customer
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Customer Summary */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-semibold text-[#1b2430]">{activeCustomer.fullName}</h2>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-slate-600">
+                    <span className="font-mono">{activeCustomer.phone}</span>
+                    {activeCustomer.email && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{activeCustomer.email}</span>
+                      </>
+                    )}
+                    {activeCustomer.address && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{activeCustomer.address}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAddVehicleOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-[#0077a8] bg-[#e6f6fc] hover:bg-[#d2eef9] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Register Vehicle
+                </button>
+              </div>
+
+              {/* Vehicles Tabs */}
+              <div className="mt-5 pt-4 border-t border-slate-100">
+                <p className="text-[13.5px] font-medium text-slate-500 mb-3">Registered Ford Vehicles</p>
+                {customerVehicles.length === 0 ? (
+                  <p className="text-[13.5px] text-slate-500">No vehicles registered yet for this customer.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {customerVehicles.map((v) => {
+                      const model = db.vehicleModels.find((m) => m.id === v.modelId);
+                      const isActive = activeVehicle?.id === v.id;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => setSelectedVehicleId(v.id)}
+                          className={`inline-flex items-center gap-2 px-3.5 py-2 text-[13.5px] font-medium rounded-lg border transition-colors ${
+                            isActive
+                              ? 'bg-[#007fb2] text-white border-[#007fb2]'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <Car className="w-3.5 h-3.5" />
+                          <span>{v.year} {model?.name}</span>
+                          <span className="font-mono opacity-80">{v.registrationNumber}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {activeVehicle && (
+              <>
+                {/* Vehicle Specs & Honest Warranty Lookup (F02, F13) */}
+                <div className="bg-white border border-slate-200 rounded-xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">Vehicle Profile</h3>
+                    <dl className="mt-3 space-y-2 text-[13.5px]">
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Model</dt>
+                        <dd className="font-medium text-[#1b2430]">
+                          {activeVehicle.year}{' '}
+                          {db.vehicleModels.find((m) => m.id === activeVehicle.modelId)?.name}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Registration Plate</dt>
+                        <dd className="font-mono text-[#1b2430]">{activeVehicle.registrationNumber}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">VIN</dt>
+                        <dd className="font-mono text-[#1b2430]">{activeVehicle.vin}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Color</dt>
+                        <dd className="text-[#1b2430]">{activeVehicle.color}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Last Odometer</dt>
+                        <dd className="font-mono tabular-nums text-[#1b2430]">
+                          {activeVehicle.odometerKm.toLocaleString()} km
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="md:border-l md:border-slate-100 md:pl-6">
+                    <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">Warranty Lookup</h3>
+                    {warranty && (
+                      <div className="mt-3 space-y-2 text-[13.5px]">
+                        <p className={warrantyStateTextClass(warranty.state)}>
+                          {warrantyStateLabel(warranty.state)}
+                        </p>
+                        <p className="text-slate-600 leading-relaxed">{warranty.detail}</p>
+                        {warranty.record && (
+                          <>
+                            <p className="text-slate-500 font-mono">
+                              Term: {warranty.record.startDate} to {warranty.record.endDate}
+                            </p>
+                            <p className="text-slate-500">{warranty.record.terms}</p>
+                            <p className="text-slate-500">
+                              Covered:{' '}
+                              {warranty.record.coveredCategoryIds
+                                .map((cid) => db.repairCategories.find((rc) => rc.id === cid)?.name ?? cid)
+                                .join(', ')}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Vehicle Service History & Previous Bookings (F18) */}
+                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                  <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">Service History & Bookings</h3>
+
+                  {vehicleHistory.length === 0 && vehicleBookings.length === 0 ? (
+                    <p className="text-[13.5px] text-slate-500">No bookings or completed services recorded for this vehicle yet.</p>
+                  ) : (
+                    <div className="divide-y divide-slate-100">
+                      {vehicleHistory.map((sr) => {
+                        const bk = db.bookings.find((b) => b.id === sr.bookingId);
+                        const replaced = db.serviceParts.filter((sp) => sp.serviceRecordId === sr.id);
+                        return (
+                          <div key={sr.id} className="py-4 first:pt-0 space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono font-medium text-[#1b2430]">{bk?.bookingNumber ?? sr.bookingId}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono text-slate-500">{formatDateTimeLocal(sr.checkInAt)}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono tabular-nums text-slate-500">{sr.odometerKm.toLocaleString()} km</span>
+                              </div>
+                              <span className={sr.status === 'COMPLETED' ? 'text-emerald-700 font-medium' : 'text-sky-700 font-medium'}>
+                                {sr.status.replace('_', ' ')}
+                              </span>
+                            </div>
+                            <p className="text-sm font-medium text-[#1b2430]">{sr.reportedConcern}</p>
+                            {sr.inspection && (
+                              <p className="text-[13.5px] text-slate-600">
+                                Inspection ({db.repairCategories.find((c) => c.id === sr.inspection?.repairCategoryId)?.name}): {sr.inspection.issueDescription}
+                              </p>
+                            )}
+                            {sr.workSummary && (
+                              <p className="text-[13.5px] text-slate-700">Work performed: {sr.workSummary}</p>
+                            )}
+                            {replaced.length > 0 && (
+                              <p className="text-[13.5px] text-slate-500">
+                                Parts:{' '}
+                                {replaced
+                                  .map((sp) => {
+                                    const p = db.parts.find((pt) => pt.id === sp.partId);
+                                    return `${p?.partNumber ?? sp.partId} (${sp.actionType.toLowerCase()} ×${sp.quantity})`;
+                                  })
+                                  .join(', ')}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {vehicleBookings
+                        .filter((b) => !vehicleHistory.some((sr) => sr.bookingId === b.id))
+                        .map((bk) => (
+                          <div key={bk.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
+                            <div>
+                              <span className="font-mono font-medium text-[#1b2430]">{bk.bookingNumber}</span>
+                              <span className="mx-2 text-slate-300">·</span>
+                              <span className="font-mono text-slate-500">{bk.startDate}</span>
+                              <span className="mx-2 text-slate-300">·</span>
+                              <span className="text-slate-700">{bk.requestedServiceSummary}</span>
+                            </div>
+                            <span className={bookingStatusTextClass(bk.status)}>{STATUS_LABELS[bk.status]}</span>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </section>
+
+      {/* Add Customer Modal (F01 duplicate phone check) */}
+      <Modal
+        open={addCustomerOpen}
+        onClose={() => {
+          setCustError(null);
+          onSetAddCustomerOpen(false);
+        }}
+        title="Register Customer"
+        subtitle="Phone number is checked to prevent duplicate customer profiles."
+      >
+        <form onSubmit={handleCustomerSubmit} className="space-y-4">
+          {custError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">
+              {custError}
+            </div>
+          )}
+          <label className="block space-y-1">
+            <span className="text-[13.5px] font-medium text-slate-700">Full Name</span>
+            <input
+              type="text"
+              value={custName}
+              onChange={(e) => setCustName(e.target.value)}
+              placeholder="e.g., Alex Morgan"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              required
+            />
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Phone Number</span>
+              <input
+                type="tel"
+                value={custPhone}
+                onChange={(e) => setCustPhone(e.target.value)}
+                placeholder="555-0199"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                required
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Email</span>
+              <input
+                type="email"
+                value={custEmail}
+                onChange={(e) => setCustEmail(e.target.value)}
+                placeholder="alex@example.com"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              />
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-[13.5px] font-medium text-slate-700">Address</span>
+            <input
+              type="text"
+              value={custAddress}
+              onChange={(e) => setCustAddress(e.target.value)}
+              placeholder="Street, City"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+            />
+          </label>
+          <div className="pt-2 flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => onSetAddCustomerOpen(false)}
+              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              Save Customer
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Register Vehicle Modal (F02) */}
+      <Modal
+        open={addVehicleOpen}
+        onClose={() => {
+          setVehError(null);
+          setAddVehicleOpen(false);
+        }}
+        title="Register Ford Vehicle"
+        subtitle={activeCustomer ? `Linking to ${activeCustomer.fullName}` : undefined}
+      >
+        <form onSubmit={handleVehicleSubmit} className="space-y-4">
+          {vehError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">
+              {vehError}
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Ford Model</span>
+              <select
+                value={vehModelId}
+                onChange={(e) => setVehModelId(e.target.value)}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              >
+                {db.vehicleModels.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Model Year</span>
+              <input
+                type="number"
+                min={2010}
+                max={2027}
+                value={vehYear}
+                onChange={(e) => setVehYear(Number(e.target.value))}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                required
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Registration Plate</span>
+              <input
+                type="text"
+                value={vehReg}
+                onChange={(e) => setVehReg(e.target.value)}
+                placeholder="FRD-9901"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono uppercase"
+                required
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">VIN</span>
+              <input
+                type="text"
+                value={vehVin}
+                onChange={(e) => setVehVin(e.target.value)}
+                placeholder="1FTFW1E89RFA99001"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono uppercase"
+                required
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Color</span>
+              <input
+                type="text"
+                value={vehColor}
+                onChange={(e) => setVehColor(e.target.value)}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[13.5px] font-medium text-slate-700">Odometer (km)</span>
+              <input
+                type="number"
+                min={0}
+                value={vehOdo}
+                onChange={(e) => setVehOdo(Number(e.target.value))}
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+              />
+            </label>
+          </div>
+          <div className="pt-2 flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setAddVehicleOpen(false)}
+              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+            >
+              <Car className="w-3.5 h-3.5" />
+              Save Vehicle
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-brand-charcoal: #232527;
+  --color-brand-cyan: #00aae7;
+  --color-brand-action: #007fb2;
+  --color-brand-action-hover: #006891;
+  --color-brand-ink: #0077a8;
+  --color-brand-navy: #0d416b;
+  --color-brand-tint: #e6f6fc;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    background-color: #f3f5f7;
+    color: #1b2430;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  label {
+    letter-spacing: -0.005em;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #007fb2;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+@keyframes mfs-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mfs-form-switch {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mfs-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mfs-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mfs-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) translateX(0);
+  }
+}
+
+.mfs-card-enter {
+  animation: mfs-card-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mfs-form-switch {
+  animation: mfs-form-switch 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mfs-page-enter {
+  animation: mfs-form-switch 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mfs-modal-enter {
+  animation: mfs-modal-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mfs-backdrop-enter {
+  animation: mfs-backdrop-enter 160ms ease-out both;
+}
+
+.mfs-toast-enter {
+  animation: mfs-toast-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mfs-auth-backdrop {
+  background-color: #f3f5f7;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(243, 245, 247, 0.72) 0%,
+      rgba(243, 245, 247, 0.58) 50%,
+      rgba(230, 246, 252, 0.74) 100%
+    ),
+    url('/src/assets/images/auth-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mfs-card-enter,
+  .mfs-form-switch,
+  .mfs-page-enter,
+  .mfs-modal-enter,
+  .mfs-backdrop-enter,
+  .mfs-toast-enter {
+    animation: none !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle scrollbar styling for dense data grids */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

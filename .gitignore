@@ -1,0 +1,13 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+# terraform: commit .terraform.lock.hcl and *.tfvars.example only
+.terraform/
+tfplan
+tfplan.txt
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
