@@ -38,8 +38,10 @@ class CustomerSelfRegisterRequest(BaseModel):
 
     full_name: str | None = Field(default=None, min_length=1, max_length=150)
     name: str | None = Field(default=None, min_length=1, max_length=150)
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    email: EmailStr | None = None
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+    encrypted_email: str | None = None
+    encrypted_password: str | None = None
 
 
 class StaffRegisterRequest(BaseModel):
@@ -147,10 +149,26 @@ def register_customer_portal(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="full_name is required.",
         )
+    raw_email = str(payload.email) if payload.email else ""
+    raw_password = payload.password or ""
+    if payload.encrypted_email and payload.encrypted_password:
+        try:
+            raw_email = decrypt_rsa_oaep(payload.encrypted_email)
+            raw_password = decrypt_rsa_oaep(payload.encrypted_password)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid encrypted credentials.",
+            ) from exc
+    if not raw_email or not raw_password:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Provide email and password or encrypted_email and encrypted_password.",
+        )
     customer = service.register(
         name=display_name,
-        email=str(payload.email),
-        password=payload.password,
+        email=raw_email.strip().lower(),
+        password=raw_password,
     )
     return {
         "data": {

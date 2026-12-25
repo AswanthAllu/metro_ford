@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { encryptCredentialsWithRsa } from '../utils/rsaCrypto';
 
 export interface AuthRole {
   id: string;
@@ -64,14 +65,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshMe();
   }, [refreshMe]);
 
-  const login = useCallback(async (identifier: string, password: string, _rememberMe = false, _accountType?: 'CUSTOMER' | 'STAFF') => {
+  const login = useCallback(async (identifier: string, password: string, _rememberMe = false, accountType?: 'CUSTOMER' | 'STAFF') => {
     try {
-      const cleanEmail = identifier.trim().toLowerCase();
+      const cleanIdentifier = identifier.trim().toLowerCase();
+      let loginPayload: Record<string, string> = { identifier: cleanIdentifier, password };
+      if (typeof window !== 'undefined' && window.crypto?.subtle) {
+        loginPayload = await encryptCredentialsWithRsa(cleanIdentifier, password);
+      }
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email: cleanEmail, password }),
+        body: JSON.stringify(loginPayload),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -83,13 +88,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (json?.data?.user) {
-        setUser(json.data.user);
+        const loggedUser = json.data.user as AuthUser;
+        if (accountType && loggedUser.accountType !== accountType) {
+          await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+          return {
+            ok: false,
+            error: `This account is a ${loggedUser.accountType} account. Please switch to the ${loggedUser.accountType} tab.`,
+          };
+        }
+        setUser(loggedUser);
         return { ok: true };
       }
 
       // origin/dev backend returns { access_token, token_type: "bearer" } + HttpOnly access_token cookie
       if (json?.access_token) {
-        let sub = cleanEmail;
+        let sub = cleanIdentifier;
         try {
           const payloadPart = String(json.access_token).split('.')[1];
           if (payloadPart) {
@@ -101,16 +114,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         setUser({
           id: sub,
-          email: cleanEmail,
-          username: cleanEmail,
-          fullName: cleanEmail.split('@')[0],
+          email: cleanIdentifier,
+          username: cleanIdentifier,
+          fullName: cleanIdentifier.split('@')[0],
           phone: '',
           accountType: 'CUSTOMER',
           status: 'ACTIVE',
           branchId: 'branch_main',
           branchName: 'Metro Ford Service',
           roles: [{ id: 'role_customer', code: 'CUSTOMER', name: 'Customer' }],
-          permissions: ['booking.view', 'booking.create', 'booking.cancel', 'vehicle.view', 'vehicle.create', 'assistant.use'],
+          permissions: ['booking.view', 'booking.create', 'booking.update', 'booking.cancel', 'vehicle.view', 'vehicle.create', 'vehicle.update', 'assistant.use'],
           sessionId: 'jwt',
         });
         return { ok: true };

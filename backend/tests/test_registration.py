@@ -118,3 +118,89 @@ def test_staff_registration_requires_valid_single_use_invitation():
         assert reuse.status_code == 409
     finally:
         app.dependency_overrides.clear()
+
+
+def test_rsa_encrypted_login_registration_and_admin_create():
+    import base64
+
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+
+    from app.seed.seed_data import seed_database
+
+    session = _make_sqlite_session()
+    seed_database(session)
+    app.dependency_overrides[get_session] = lambda: session
+    client = TestClient(app)
+    try:
+        pem = client.get("/api/auth/public-key").json()["public_key"]
+        pub = serialization.load_pem_public_key(pem.encode("utf-8"))
+
+        def enc(val: str) -> str:
+            ct = pub.encrypt(
+                val.encode("utf-8"),
+                padding.OAEP(
+                    mgf=padding.MGF1(algorithm=hashes.SHA256()),
+                    algorithm=hashes.SHA256(),
+                    label=None,
+                ),
+            )
+            return base64.b64encode(ct).decode("utf-8")
+
+        # 1. Encrypted customer registration
+        reg = client.post(
+            "/api/auth/register/customer",
+            json={
+                "full_name": "RSA Customer",
+                "encrypted_email": enc("rsa.cust@example.com"),
+                "encrypted_password": enc("RsaPass@2026"),
+            },
+        )
+        assert reg.status_code == 201, reg.text
+
+        # 2. Encrypted customer login
+        c_login = client.post(
+            "/api/auth/login",
+            json={
+                "encrypted_email": enc("rsa.cust@example.com"),
+                "encrypted_password": enc("RsaPass@2026"),
+            },
+        )
+        assert c_login.status_code == 200, c_login.text
+        assert c_login.json()["data"]["user"]["email"] == "rsa.cust@example.com"
+
+        # 3. Encrypted admin login + encrypted admin staff creation
+        a_login = client.post(
+            "/api/auth/login",
+            json={
+                "encrypted_email": enc("admin@metroford.com"),
+                "encrypted_password": enc("Ford@2026!"),
+            },
+        )
+        assert a_login.status_code == 200
+        h_admin = {"Authorization": f"Bearer {a_login.json()['access_token']}"}
+
+        staff_res = client.post(
+            "/api/admin/users",
+            headers=h_admin,
+            json={
+                "fullName": "RSA Staff",
+                "roleId": "role_service_desk",
+                "status": "ACTIVE",
+                "encrypted_email": enc("rsa.staff@metroford.com"),
+                "encrypted_password": enc("StaffRsa@2026"),
+            },
+        )
+        assert staff_res.status_code == 201, staff_res.text
+
+        # 4. New staff logs in with RSA-encrypted credentials
+        s_login = client.post(
+            "/api/auth/login",
+            json={
+                "encrypted_email": enc("rsa.staff@metroford.com"),
+                "encrypted_password": enc("StaffRsa@2026"),
+            },
+        )
+        assert s_login.status_code == 200
+    finally:
+        app.dependency_overrides.clear()

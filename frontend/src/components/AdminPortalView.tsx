@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Modal } from './ui/Modal';
 import { useAuth } from '../context/AuthContext';
+import { encryptCredentialsWithRsa } from '../utils/rsaCrypto';
 
 type AdminTab = 'dashboard' | 'users' | 'roles' | 'permissions' | 'branches' | 'audit' | 'settings';
 
@@ -93,7 +94,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
   const [empDesig, setEmpDesig] = useState('');
   const [empBranchId, setEmpBranchId] = useState('branch_main');
   const [empRoleId, setEmpRoleId] = useState('role_inventory_manager');
-  const [empStatus, setEmpStatus] = useState<'INVITED' | 'ACTIVE'>('INVITED');
+  const [empStatus, setEmpStatus] = useState<'INVITED' | 'ACTIVE'>('ACTIVE');
   const [empInitPwd, setEmpInitPwd] = useState('');
   const [createdInviteToken, setCreatedInviteToken] = useState<string | null>(null);
 
@@ -185,6 +186,17 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
 
   const handleCreateEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
+    let credPayload: Record<string, unknown> = {
+      email: empEmail,
+      initialPassword: empStatus === 'ACTIVE' ? empInitPwd : undefined,
+    };
+    if (empStatus === 'ACTIVE' && empInitPwd && typeof window !== 'undefined' && window.crypto?.subtle) {
+      const encrypted = await encryptCredentialsWithRsa(empEmail.trim().toLowerCase(), empInitPwd);
+      credPayload = {
+        encrypted_email: encrypted.encrypted_email,
+        encrypted_password: encrypted.encrypted_password,
+      };
+    }
     const res = await fetch('/api/admin/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -192,19 +204,18 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
       body: JSON.stringify({
         fullName: empName,
         employeeCode: empCode,
-        email: empEmail,
         phone: empPhone,
         department: empDept,
         designation: empDesig,
         branchId: empBranchId,
         roleId: empRoleId,
         status: empStatus,
-        initialPassword: empStatus === 'ACTIVE' ? empInitPwd : undefined,
+        ...credPayload,
       }),
     });
     const json = await res.json();
     if (!res.ok) {
-      onToast(json?.error ?? 'Failed to create employee.', 'error');
+      onToast(json?.error ?? json?.detail ?? 'Failed to create employee.', 'error');
       return;
     }
     setCreatedInviteToken(json?.data?.invitationToken ?? null);
@@ -232,10 +243,10 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
     });
     const json = await res.json();
     if (!res.ok) {
-      onToast(json?.error ?? 'Role change failed.', 'error');
+      onToast(json?.error ?? json?.detail ?? 'Role change failed.', 'error');
       return;
     }
-    onToast(`Role updated for ${changeRoleUser.fullName}. Existing sessions invalidated.`);
+    onToast(`Role updated for ${changeRoleUser.fullName}.`);
     setChangeRoleUser(null);
     setChangeRoleReason('');
     void loadAdminData();
@@ -251,7 +262,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
     });
     const json = await res.json();
     if (!res.ok) {
-      onToast(json?.error ?? 'Status update failed.', 'error');
+      onToast(json?.error ?? json?.detail ?? 'Status update failed.', 'error');
       return;
     }
     onToast(`${u.fullName} is now ${next}.`);

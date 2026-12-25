@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.core.permissions import ROLE_PERMISSIONS, AuthenticatedActor, require_permission
-from app.core.security import hash_password
+from app.core.security import decrypt_rsa_oaep, hash_password
 from app.db.models import User, UserInvitation
 from app.db.session import get_session
 
@@ -97,7 +97,20 @@ def admin_create_user(
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
     full_name = str(payload.get("fullName") or payload.get("name") or "").strip()
-    email = str(payload.get("email") or "").strip().lower()
+    raw_email = payload.get("email")
+    raw_password_input = payload.get("initialPassword") or payload.get("password")
+    if payload.get("encrypted_email"):
+        try:
+            raw_email = decrypt_rsa_oaep(str(payload["encrypted_email"]))
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Invalid encrypted email.") from exc
+    if payload.get("encrypted_password"):
+        try:
+            raw_password_input = decrypt_rsa_oaep(str(payload["encrypted_password"]))
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Invalid encrypted password.") from exc
+
+    email = str(raw_email or "").strip().lower()
     phone = str(payload.get("phone") or "").strip() or None
     username = str(payload.get("username") or "").strip().lower() or None
     if not full_name or not email:
@@ -105,7 +118,7 @@ def admin_create_user(
 
     role_code = _normalize_role_code(payload.get("roleId") or payload.get("role"))
     status_val = str(payload.get("status") or "ACTIVE").upper()
-    raw_password = str(payload.get("initialPassword") or payload.get("password") or "").strip()
+    raw_password = str(raw_password_input or "").strip()
 
     if status_val == "ACTIVE" and len(raw_password) < 6:
         raise HTTPException(
