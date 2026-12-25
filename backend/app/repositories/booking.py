@@ -31,6 +31,24 @@ class BookingRepository:
                 {"key": lock_key},
             )
 
+    def has_active_duplicate_booking(
+        self, *, vehicle_id: UUID, target_date: date, category: str
+    ) -> bool:
+        start_dt = datetime.combine(target_date, time.min)
+        end_dt = datetime.combine(target_date, time.max)
+        stmt = (
+            select(Booking.id)
+            .join(ServiceType, Booking.service_type_id == ServiceType.id)
+            .where(
+                Booking.vehicle_id == vehicle_id,
+                Booking.status != "CANCELLED",
+                Booking.booking_date >= start_dt,
+                Booking.booking_date <= end_dt,
+                ServiceType.category == category,
+            )
+        )
+        return self._session.scalar(stmt) is not None
+
     def count_active_by_date_and_categories(
         self,
         target_date: date,

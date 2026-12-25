@@ -74,16 +74,19 @@ def test_request_validation_uses_error_envelope():
     assert response.json()["error"]["details"][0]["location"] == ["query", "quantity"]
 
 
-@pytest.mark.parametrize("url", ["sqlite:///test.db", "postgresql+psycopg://localhost"])
-def test_rejects_non_postgresql_or_missing_database(url):
+@pytest.mark.parametrize("url", ["mysql://localhost/db", "postgresql+psycopg://localhost", "sqlite://"])
+def test_rejects_unsupported_or_missing_database(url):
     with pytest.raises(ValidationError):
         Settings(database_url=url, _env_file=None)
 
 
-def test_database_url_is_required(monkeypatch):
+def test_accepts_sqlite_and_defaults_to_local_db(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    with pytest.raises(ValidationError):
-        Settings(_env_file=None)
+    default_settings = Settings(_env_file=None)
+    assert default_settings.database_url.get_secret_value().startswith("sqlite:///")
+
+    explicit_sqlite = Settings(database_url="sqlite:///test.db", _env_file=None)
+    assert explicit_sqlite.database_url.get_secret_value() == "sqlite:///test.db"
 
 
 def test_invalid_database_url_is_hidden_in_errors():

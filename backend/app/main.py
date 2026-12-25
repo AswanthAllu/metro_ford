@@ -10,7 +10,6 @@ from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
 from app.api.bookings import router as bookings_router
 from app.api.chat import router as chat_router
-from app.api.chat import staff_chat_router
 from app.api.customers import router as customers_router
 from app.api.health import router as health_router
 from app.api.inventory import router as inventory_router
@@ -57,7 +56,6 @@ app.include_router(proposals_router)
 app.include_router(inventory_router)
 app.include_router(workshop_router)
 app.include_router(chat_router)
-app.include_router(staff_chat_router)
 app.include_router(workspace_router)
 
 

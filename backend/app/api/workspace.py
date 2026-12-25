@@ -12,6 +12,8 @@ from app.core.security import hash_password
 from app.db.models import (
     Booking,
     BookingAllocation,
+    ChatMessage,
+    ChatSession,
     Customer,
     Inspection,
     InventoryStock,
@@ -175,6 +177,31 @@ def get_dealer_workspace(
             .order_by(StaffChatMessage.created_at.asc())
         ).all()
 
+    if actor.account_type == "CUSTOMER":
+        chat_sessions = session.scalars(
+            select(ChatSession).where(
+                ChatSession.owner_customer_id == actor.id,
+                ChatSession.owner_user_id.is_(None),
+            )
+        ).all()
+    else:
+        chat_sessions = session.scalars(
+            select(ChatSession).where(
+                ChatSession.owner_user_id == actor.id,
+                ChatSession.owner_customer_id.is_(None),
+            )
+        ).all()
+    chat_sess_ids = [cs.id for cs in chat_sessions]
+    chat_messages = (
+        session.scalars(
+            select(ChatMessage)
+            .where(ChatMessage.session_id.in_(chat_sess_ids))
+            .order_by(ChatMessage.created_at.asc())
+        ).all()
+        if chat_sess_ids
+        else []
+    )
+
     return {
         "data": {
             "vehicleModels": [
@@ -227,7 +254,9 @@ def get_dealer_workspace(
                 }
                 for v in vehicles
             ],
-            "technicians": [
+            "technicians": []
+            if actor.account_type == "CUSTOMER"
+            else [
                 {
                     "id": str(t.id),
                     "name": t.name,
@@ -238,7 +267,9 @@ def get_dealer_workspace(
                 }
                 for t in techs
             ],
-            "parts": [
+            "parts": []
+            if actor.account_type == "CUSTOMER"
+            else [
                 {
                     "id": str(p.id),
                     "part_number": p.part_number,
@@ -369,7 +400,9 @@ def get_dealer_workspace(
                 }
                 for t in tasks
             ],
-            "stockMovements": [
+            "stockMovements": []
+            if actor.account_type == "CUSTOMER"
+            else [
                 {
                     "id": str(m.id),
                     "part_id": str(m.part_id),
@@ -405,6 +438,30 @@ def get_dealer_workspace(
                     "created_at": m.created_at.isoformat(),
                 }
                 for m, u in staff_msgs
+            ],
+            "chatSessions": [
+                {
+                    "id": str(cs.id),
+                    "title": cs.title or "AI Assistant",
+                    "session_type": (
+                        "SERVICE_ASSISTANCE"
+                        if cs.title and "SERVICE_ASSISTANCE" in cs.title
+                        else "BOOKING"
+                    ),
+                    "created_at": "",
+                    "updated_at": "",
+                }
+                for cs in chat_sessions
+            ],
+            "chatMessages": [
+                {
+                    "id": str(cm.id),
+                    "session_id": str(cm.session_id),
+                    "role": "assistant" if cm.sender_type == "AI" else "user",
+                    "content": cm.message_text,
+                    "created_at": cm.created_at.isoformat(),
+                }
+                for cm in chat_messages
             ],
         }
     }

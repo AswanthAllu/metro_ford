@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.models import Booking, InventoryStock, Part, ServiceOrder, ServiceType, Vehicle
+from app.db.models import Booking, InventoryStock, Part, ServiceOrder, ServiceType, Vehicle, VehicleModel
 from app.repositories.booking import BookingRepository
 from app.repositories.customer import CustomerRepository
 from app.repositories.vehicle import VehicleRepository
@@ -38,12 +38,39 @@ class BookingAgentTools:
             return None
         return {"id": str(customer.id), "name": customer.name, "email": customer.email}
 
+    def get_vehicle_models(self) -> list[dict[str, Any]]:
+        rows = self._session.scalars(
+            select(VehicleModel).order_by(VehicleModel.model_name.asc())
+        ).all()
+        return [
+            {
+                "id": str(m.id),
+                "code": m.code,
+                "model_name": m.model_name,
+                "variant": m.variant,
+                "fuel_type": m.fuel_type,
+            }
+            for m in rows
+        ]
+
     def get_customer_vehicles(self, customer_id: str) -> list[dict[str, Any]]:
         vehicles = self._vehicle_service.list_for_customer(UUID(customer_id))
+        models_by_id = {
+            m.id: m for m in self._session.scalars(select(VehicleModel)).all()
+        }
         return [
             {
                 "id": str(v.id),
                 "vehicle_model_id": str(v.vehicle_model_id),
+                "model_name": models_by_id[v.vehicle_model_id].model_name
+                if v.vehicle_model_id in models_by_id
+                else None,
+                "variant": models_by_id[v.vehicle_model_id].variant
+                if v.vehicle_model_id in models_by_id
+                else None,
+                "fuel_type": models_by_id[v.vehicle_model_id].fuel_type
+                if v.vehicle_model_id in models_by_id
+                else None,
                 "registration_number": v.registration_number,
                 "manufacturing_year": v.manufacturing_year,
             }
@@ -54,9 +81,13 @@ class BookingAgentTools:
         v: Vehicle | None = self._vehicle_repo.get_by_id(UUID(vehicle_id))
         if v is None or str(v.customer_id) != customer_id:
             return None
+        model = self._session.get(VehicleModel, v.vehicle_model_id)
         return {
             "id": str(v.id),
             "vehicle_model_id": str(v.vehicle_model_id),
+            "model_name": model.model_name if model else None,
+            "variant": model.variant if model else None,
+            "fuel_type": model.fuel_type if model else None,
             "registration_number": v.registration_number,
             "manufacturing_year": v.manufacturing_year,
             "vin": v.vin,
@@ -85,7 +116,9 @@ class BookingAgentTools:
         }
 
     def get_service_categories(self) -> list[dict[str, Any]]:
-        rows = self._session.scalars(select(ServiceType)).all()
+        rows = self._session.scalars(
+            select(ServiceType).where(ServiceType.category.in_(("SERVICE", "REPAIR")))
+        ).all()
         return [
             {
                 "id": str(st.id),
@@ -108,21 +141,23 @@ class BookingAgentTools:
         for offset in range(1, window_days + 1):
             candidate = base + timedelta(days=offset)
             cap = self._booking_service.get_daily_capacity(candidate)
-            if category in ("SERVICE", "BOTH") and cap["general_service_available"] <= 0:
+            if category == "SERVICE" and cap["general_service_available"] <= 0:
                 continue
-            if category in ("REPAIR", "BOTH") and cap["repair_available"] <= 0:
+            if category == "REPAIR" and cap["repair_available"] <= 0:
                 continue
             available.append(candidate.isoformat())
         return available
 
     def check_parts_availability(self, category: str | None = None) -> list[dict[str, Any]]:
-        rows = self._session.execute(
-            select(Part, InventoryStock).join(InventoryStock, InventoryStock.part_id == Part.id)
-        ).all()
+        stmt = select(Part, InventoryStock).join(InventoryStock, InventoryStock.part_id == Part.id)
+        if category and category.strip():
+            stmt = stmt.where(Part.category == category.strip().lower())
+        rows = self._session.execute(stmt).all()
         return [
             {
                 "part_number": p.part_number,
                 "name": p.name,
+                "category": p.category,
                 "in_stock": (s.on_hand_qty - s.reserved_qty) > 0,
             }
             for p, s in rows

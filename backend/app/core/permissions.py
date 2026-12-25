@@ -55,8 +55,9 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "workshop.view", "workshop.check_in", "assistant.use",
     ],
     "CUSTOMER": [
-        "booking.view", "booking.create", "booking.cancel",
-        "vehicle.view", "vehicle.create", "assistant.use",
+        "booking.view", "booking.create", "booking.update", "booking.cancel",
+        "vehicle.view", "vehicle.create", "vehicle.update",
+        "assistant.use",
     ],
 }
 
@@ -81,6 +82,8 @@ def get_permissions_for_role(role: str) -> list[str]:
     role_code = role.upper()
     if role_code == "SERVICE_DESK_EXECUTIVE":
         role_code = "SERVICE_DESK"
+    elif role_code == "MANAGER":
+        role_code = "SERVICE_MANAGER"
     return list(ROLE_PERMISSIONS.get(role_code, []))
 
 
