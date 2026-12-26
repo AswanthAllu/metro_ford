@@ -3,14 +3,18 @@
 backend:test:
   stage: test
   image: python:3.12-slim
+  services:
+    - postgres:16-alpine
   variables:
-    ALLOW_SQLITE_FALLBACK: "true"
-    DATABASE_URL: "sqlite:///./ci_test.db"
+    POSTGRES_DB: "metro_ford_ci"
+    POSTGRES_USER: "postgres"
+    POSTGRES_PASSWORD: "ci_postgres_password"
+    DATABASE_URL: "postgresql+psycopg://postgres:ci_postgres_password@postgres:5432/metro_ford_ci"
     JWT_SECRET_KEY: "ci-test-secret-key-not-for-production-32-chars"
   script:
     - cd backend
     - pip install --no-cache-dir -r requirements.txt
-    - pytest -q tests/test_inventory_portal.py tests/test_service_desk_portal.py tests/test_customer_portal.py tests/test_service_manager_portal.py tests/test_admin_portal.py tests/test_mvp_unification.py
+    - python -m pytest -q tests/test_inventory_portal.py tests/test_service_desk_portal.py tests/test_customer_portal.py tests/test_service_manager_portal.py tests/test_admin_portal.py tests/test_mvp_unification.py
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
