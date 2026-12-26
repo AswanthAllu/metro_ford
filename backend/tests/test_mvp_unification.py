@@ -282,8 +282,10 @@ def test_chat_session_messages_passes_prior_history_to_booking_agent() -> None:
         with patch("app.agents.booking_agent.BookingAgent.respond", new=fake_respond):
             r1 = client.post(f"/api/chat/sessions/{sid}/messages", headers=headers, json={"message_text": "book a service for ford bronco"})
             assert r1.status_code == 201
+            assert not r1.json()[1]["message_text"].endswith("✅")
             r2 = client.post(f"/api/chat/sessions/{sid}/messages", headers=headers, json={"message_text": "ap39675676"})
             assert r2.status_code == 201
+            assert not r2.json()[1]["message_text"].endswith("✅")
             r3 = client.post(f"/api/chat/sessions/{sid}/messages", headers=headers, json={"message_text": "confirm this booking"})
             assert r3.status_code == 201
             assert r3.json()[1]["message_text"] == "Your service booking has been confirmed. ✅"

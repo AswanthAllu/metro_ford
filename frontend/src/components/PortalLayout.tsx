@@ -34,7 +34,7 @@ export function PortalLayout({ portal, user, section, onNavigate, onLogout, chil
   const assistant = user.permissions.includes('assistant.use') ? items.find((item) => item.id === 'assistant') : undefined;
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-[#0d416b] text-white">
+    <div className="flex h-full flex-col bg-[#232527] text-white">
       <div className="px-6 py-6 border-b border-white/10 flex items-center gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10">
           <FordLogo className="w-9 h-4" />
@@ -73,13 +73,13 @@ export function PortalLayout({ portal, user, section, onNavigate, onLogout, chil
               }}
               className={`group flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'bg-white text-[#0d416b] shadow-sm'
+                  ? 'bg-white text-[#232527] shadow-sm'
                   : 'text-white/75 hover:bg-white/10 hover:text-white'
               }`}
             >
-              <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-[#0d416b]' : 'text-white/60 group-hover:text-white'}`} />
+              <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-[#232527]' : 'text-white/60 group-hover:text-white'}`} />
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {isActive && <ChevronRight className="h-4 w-4 shrink-0 text-[#0d416b]" aria-hidden="true" />}
+              {isActive && <ChevronRight className="h-4 w-4 shrink-0 text-[#232527]" aria-hidden="true" />}
             </a>
           );
         })}
@@ -131,7 +131,7 @@ export function PortalLayout({ portal, user, section, onNavigate, onLogout, chil
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <p className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0d416b]">{portal.title}</p>
+              <p className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232527]">{portal.title}</p>
               <h1 className="font-display text-xl font-semibold text-[#232527] truncate">{currentLabel}</h1>
             </div>
           </div>
@@ -141,7 +141,7 @@ export function PortalLayout({ portal, user, section, onNavigate, onLogout, chil
               <div className="text-xs font-semibold text-[#232527] max-w-[160px] truncate">{user.fullName}</div>
               <div className="text-[11px] text-[#8c8c8c] truncate">{portal.title}</div>
             </div>
-            <span className="h-10 w-10 rounded-xl bg-[#0d416b] text-white text-xs font-semibold flex items-center justify-center">
+            <span className="h-10 w-10 rounded-xl bg-[#232527] text-white text-xs font-semibold flex items-center justify-center">
               {initials}
             </span>
           </div>
@@ -157,7 +157,7 @@ export function PortalLayout({ portal, user, section, onNavigate, onLogout, chil
             event.preventDefault();
             onNavigate('assistant');
           }}
-          className="fixed bottom-5 right-5 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#0d416b] text-white shadow-lg transition-colors hover:bg-[#232527]"
+          className="fixed bottom-5 right-5 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#232527] text-white shadow-lg transition-colors hover:bg-[#232527]"
         >
           <Bot className="h-5 w-5" aria-hidden="true" />
         </a>

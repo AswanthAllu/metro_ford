@@ -9,13 +9,13 @@ import {
 export function bookingStatusTextClass(status: BookingStatus): string {
   switch (status) {
     case 'CONFIRMED':
-      return 'text-[#0d416b] font-medium';
+      return 'text-[#232527] font-medium';
     case 'CHECKED_IN':
-      return 'text-[#00aae7] font-medium';
+      return 'text-[#232527] font-medium';
     case 'IN_PROGRESS':
-      return 'text-[#0d416b] font-semibold';
+      return 'text-[#232527] font-semibold';
     case 'COMPLETED':
-      return 'text-[#0d416b] font-semibold';
+      return 'text-[#232527] font-semibold';
     case 'CANCELLED':
       return 'text-[#8c8c8c] line-through';
   }
@@ -24,9 +24,9 @@ export function bookingStatusTextClass(status: BookingStatus): string {
 export function repairPlanTextClass(status: RepairPlanStatus): string {
   switch (status) {
     case 'APPROVED':
-      return 'text-[#0d416b] font-semibold';
+      return 'text-[#232527] font-semibold';
     case 'PENDING_APPROVAL':
-      return 'text-[#0d416b] font-medium';
+      return 'text-[#232527] font-medium';
     case 'REJECTED':
       return 'text-[#ef4048] font-medium';
     case 'NOT_REQUIRED':
@@ -52,13 +52,13 @@ export function taskStatusTextClass(status: TaskStatus): string {
     case 'ASSIGNED':
       return 'text-[#232527] font-medium';
     case 'IN_PROGRESS':
-      return 'text-[#00aae7] font-medium';
+      return 'text-[#232527] font-medium';
     case 'PENDING_APPROVAL':
-      return 'text-[#0d416b] font-medium';
+      return 'text-[#232527] font-medium';
     case 'REWORK_REQUIRED':
       return 'text-[#ef4048] font-medium';
     case 'COMPLETED':
-      return 'text-[#0d416b] font-semibold';
+      return 'text-[#232527] font-semibold';
   }
 }
 
@@ -80,7 +80,7 @@ export function taskStatusLabel(status: TaskStatus): string {
 export function warrantyStateTextClass(state: WarrantyCoverageState): string {
   switch (state) {
     case 'ACTIVE':
-      return 'text-[#0d416b] font-semibold';
+      return 'text-[#232527] font-semibold';
     case 'EXPIRED':
       return 'text-[#ef4048] font-medium';
     case 'NOT_COVERED':

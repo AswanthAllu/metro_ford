@@ -185,7 +185,7 @@ export function CustomersVehiclesView({
       {/* Left Directory Column */}
       <section className="lg:col-span-4 bg-white border border-[#b7b2b3]/60 rounded-xl overflow-hidden flex flex-col max-h-[340px] lg:max-h-[calc(100vh-196px)]">
         <div className="p-4 border-b border-[#b7b2b3]/60 space-y-3">
-          {role === 'SERVICE_DESK' && <button type="button" onClick={() => onSetAddCustomerOpen(true)} className="rounded-md bg-[#0d416b] px-3 py-2 text-sm font-medium text-white">Add Customer</button>}
+          {role === 'SERVICE_DESK' && <button type="button" onClick={() => onSetAddCustomerOpen(true)} className="rounded-md bg-[#232527] px-3 py-2 text-sm font-medium text-white">Add Customer</button>}
           <div className="relative">
             <Search className="w-4 h-4 text-[#8c8c8c] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -221,11 +221,11 @@ export function CustomersVehiclesView({
                     setSelectedVehicleId(null);
                   }}
                   className={`w-full text-left px-4 py-3 transition-colors ${
-                    isSelected ? 'bg-[#00aae7]/10' : 'hover:bg-[#00aae7]/8'
+                    isSelected ? 'bg-[#232527]/10' : 'hover:bg-[#232527]/8'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-sm font-medium truncate ${isSelected ? 'text-[#0d416b]' : 'text-[#232527]'}`}>
+                    <span className={`text-sm font-medium truncate ${isSelected ? 'text-[#232527]' : 'text-[#232527]'}`}>
                       {c.fullName}
                     </span>
                     <span className="text-[12.5px] font-mono tabular-nums text-[#8c8c8c] shrink-0">
@@ -253,7 +253,7 @@ export function CustomersVehiclesView({
               <button
                 type="button"
                 onClick={() => onSetAddCustomerOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-md hover:bg-[#232527] transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-md hover:bg-[#232527] transition-colors"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 Add First Customer
@@ -296,7 +296,7 @@ export function CustomersVehiclesView({
                         setEditCustError(null);
                         setEditCustomerOpen(true);
                       }}
-                      className="px-3 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 hover:bg-[#00aae7]/8 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                      className="px-3 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 hover:bg-[#232527]/8 rounded-lg transition-colors whitespace-nowrap shrink-0"
                     >
                       Edit Customer
                     </button>
@@ -304,7 +304,7 @@ export function CustomersVehiclesView({
                   <button
                     type="button"
                     onClick={() => setAddVehicleOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-[#0d416b] bg-[#00aae7]/10 hover:bg-[#d2eef9] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-[#232527] bg-[#232527]/10 hover:bg-[#f5f6f7] rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Register Vehicle
@@ -329,7 +329,7 @@ export function CustomersVehiclesView({
                           onClick={() => setSelectedVehicleId(v.id)}
                           className={`inline-flex items-center gap-2 px-3.5 py-2 text-[13.5px] font-medium rounded-lg border transition-colors ${
                             isActive
-                              ? 'bg-[#0d416b] text-white border-[#0d416b]'
+                              ? 'bg-[#232527] text-white border-[#232527]'
                               : 'bg-white text-[#232527]/80 border-[#b7b2b3]/60 hover:border-slate-300'
                           }`}
                         >
@@ -364,7 +364,7 @@ export function CustomersVehiclesView({
                             setEditVehError(null);
                             setEditVehicleOpen(true);
                           }}
-                          className="text-xs font-medium text-[#0d416b] hover:underline"
+                          className="text-xs font-medium text-[#232527] hover:underline"
                         >
                           Edit Vehicle
                         </button>
@@ -447,7 +447,7 @@ export function CustomersVehiclesView({
                                 <span aria-hidden="true">·</span>
                                 <span className="font-mono tabular-nums text-[#8c8c8c]">{sr.odometerKm.toLocaleString()} km</span>
                               </div>
-                              <span className={sr.status === 'COMPLETED' ? 'text-[#0d416b] font-medium' : 'text-[#0d416b] font-medium'}>
+                              <span className={sr.status === 'COMPLETED' ? 'text-[#232527] font-medium' : 'text-[#232527] font-medium'}>
                                 {sr.status.replace('_', ' ')}
                               </span>
                             </div>
@@ -562,14 +562,14 @@ export function CustomersVehiclesView({
             <button
               type="button"
               onClick={() => onSetAddCustomerOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#232527]/8"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingCustomer}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Save Customer
@@ -671,14 +671,14 @@ export function CustomersVehiclesView({
             <button
               type="button"
               onClick={() => setAddVehicleOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#232527]/8"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingVehicle}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]"
             >
               <Car className="w-3.5 h-3.5" />
               Save Vehicle
@@ -770,7 +770,7 @@ export function CustomersVehiclesView({
             <button
               type="submit"
               disabled={savingEditCust}
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]"
             >
               Save Changes
             </button>
@@ -893,7 +893,7 @@ export function CustomersVehiclesView({
             <button
               type="submit"
               disabled={savingEditVeh}
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]"
             >
               Save Changes
             </button>

@@ -13,9 +13,9 @@ export function FordLogo({ className = 'w-12 h-5' }: FordLogoProps) {
       role="img"
     >
       {/* Outer silver/white ring */}
-      <ellipse cx="60" cy="24" rx="58" ry="22" fill="#0d416b" stroke="#ffffff" strokeWidth="2.5" />
+      <ellipse cx="60" cy="24" rx="58" ry="22" fill="#232527" stroke="#ffffff" strokeWidth="2.5" />
       {/* Inner light-blue accent ring */}
-      <ellipse cx="60" cy="24" rx="53" ry="17.5" fill="#2368a0" stroke="#00aae7" strokeWidth="1.25" />
+      <ellipse cx="60" cy="24" rx="53" ry="17.5" fill="#232527" stroke="#232527" strokeWidth="1.25" />
       {/* Classic italic Ford wordmark */}
       <text
         x="60"

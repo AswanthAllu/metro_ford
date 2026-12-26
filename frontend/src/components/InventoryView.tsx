@@ -204,27 +204,27 @@ export function InventoryView({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#0d416b] rounded-xl px-4 py-3.5 shadow-xs">
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#232527] rounded-xl px-4 py-3.5 shadow-xs">
           <p className="text-[12px] font-medium text-[#8c8c8c]">Total Parts</p>
           <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#232527]">
             {dashMetrics?.totalParts ?? db.parts.length}
           </p>
         </div>
-        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#00aae7] rounded-xl px-4 py-3.5 shadow-xs">
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#232527] rounded-xl px-4 py-3.5 shadow-xs">
           <p className="text-[12px] font-medium text-[#8c8c8c]">Available Stock</p>
-          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#0d416b]">
+          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#232527]">
             {dashMetrics?.availableStock ?? db.parts.reduce((a, p) => a + p.quantityAvailable, 0)}
           </p>
         </div>
-        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#0d416b] rounded-xl px-4 py-3.5 shadow-xs">
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#232527] rounded-xl px-4 py-3.5 shadow-xs">
           <p className="text-[12px] font-medium text-[#8c8c8c]">Reserved Stock</p>
-          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#0d416b]">
+          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#232527]">
             {dashMetrics?.reservedStock ?? 0}
           </p>
         </div>
-        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#00aae7] rounded-xl px-4 py-3.5 shadow-xs">
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#232527] rounded-xl px-4 py-3.5 shadow-xs">
           <p className="text-[12px] font-medium text-[#8c8c8c]">Low-Stock Parts</p>
-          <p className={`mt-1 font-display text-[24px] font-semibold tabular-nums ${(dashMetrics?.lowStockParts ?? lowStockCount) > 0 ? 'text-[#0d416b]' : 'text-[#232527]'}`}>
+          <p className={`mt-1 font-display text-[24px] font-semibold tabular-nums ${(dashMetrics?.lowStockParts ?? lowStockCount) > 0 ? 'text-[#232527]' : 'text-[#232527]'}`}>
             {dashMetrics?.lowStockParts ?? lowStockCount}
           </p>
         </div>
@@ -234,9 +234,9 @@ export function InventoryView({
             {dashMetrics?.outOfStockParts ?? db.parts.filter((p) => p.quantityAvailable === 0).length}
           </p>
         </div>
-        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#0d416b] rounded-xl px-4 py-3.5 shadow-xs">
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#232527] rounded-xl px-4 py-3.5 shadow-xs">
           <p className="text-[12px] font-medium text-[#8c8c8c]">Pending Requests</p>
-          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#0d416b]">
+          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#232527]">
             {dashMetrics?.pendingRequests ?? partsRequests.filter((r) => r.status === 'PENDING').length}
           </p>
         </div>
@@ -249,7 +249,7 @@ export function InventoryView({
               type="button"
               onClick={() => setTab('CATALOGUE')}
               className={`px-3 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                tab === 'CATALOGUE' ? 'bg-[#0d416b] text-white shadow-xs' : 'text-[#232527]/80 hover:text-[#232527]'
+                tab === 'CATALOGUE' ? 'bg-[#232527] text-white shadow-xs' : 'text-[#232527]/80 hover:text-[#232527]'
               }`}
             >
               Parts Catalogue
@@ -258,7 +258,7 @@ export function InventoryView({
               type="button"
               onClick={() => setTab('REQUESTS')}
               className={`px-3 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                tab === 'REQUESTS' ? 'bg-[#0d416b] text-white shadow-xs' : 'text-[#232527]/80 hover:text-[#232527]'
+                tab === 'REQUESTS' ? 'bg-[#232527] text-white shadow-xs' : 'text-[#232527]/80 hover:text-[#232527]'
               }`}
             >
               Parts Requests ({partsRequests.filter((r) => r.status === 'PENDING').length})
@@ -267,7 +267,7 @@ export function InventoryView({
               type="button"
               onClick={() => setTab('MOVEMENTS')}
               className={`px-3 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                tab === 'MOVEMENTS' ? 'bg-[#0d416b] text-white shadow-xs' : 'text-[#232527]/80 hover:text-[#232527]'
+                tab === 'MOVEMENTS' ? 'bg-[#232527] text-white shadow-xs' : 'text-[#232527]/80 hover:text-[#232527]'
               }`}
             >
               Stock Movement History
@@ -303,8 +303,8 @@ export function InventoryView({
                 onClick={() => setLowStockOnly((v) => !v)}
                 className={`px-3 py-2 text-[13.5px] font-medium rounded-lg border transition-colors whitespace-nowrap ${
                   lowStockOnly
-                    ? 'bg-[#00aae7]/10 border-[#00aae7]/40 text-[#0d416b]'
-                    : 'bg-white border-[#b7b2b3]/60 text-[#232527]/80 hover:bg-[#00aae7]/8'
+                    ? 'bg-[#232527]/10 border-[#232527]/40 text-[#232527]'
+                    : 'bg-white border-[#b7b2b3]/60 text-[#232527]/80 hover:bg-[#232527]/8'
                 }`}
               >
                 Low Stock Only ({lowStockCount})
@@ -315,7 +315,7 @@ export function InventoryView({
                   setAddPartError(null);
                   setAddPartOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-[#0d416b] bg-[#00aae7]/10 hover:bg-[#d2eef9] rounded-md transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-[#232527] bg-[#232527]/10 hover:bg-[#f5f6f7] rounded-md transition-colors whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Part
@@ -348,7 +348,7 @@ export function InventoryView({
                           <button
                             type="button"
                             onClick={() => setAddPartOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-md hover:bg-[#232527] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-md hover:bg-[#232527] transition-colors"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             Add First Part
@@ -368,11 +368,11 @@ export function InventoryView({
                       part.quantityAvailable === 0
                         ? { label: 'Out of Stock', cls: 'text-[#ef4048] font-medium' }
                         : part.quantityAvailable <= part.reorderThreshold
-                          ? { label: 'Low Stock', cls: 'text-[#0d416b] font-medium' }
-                          : { label: 'Available', cls: 'text-[#0d416b] font-medium' };
+                          ? { label: 'Low Stock', cls: 'text-[#232527] font-medium' }
+                          : { label: 'Available', cls: 'text-[#232527] font-medium' };
 
                     return (
-                      <tr key={part.id} className="hover:bg-[#00aae7]/6">
+                      <tr key={part.id} className="hover:bg-[#232527]/6">
                         <td className="py-3 px-4 sm:px-6 font-mono text-[13.5px] font-medium text-[#232527] whitespace-nowrap">
                           {part.partNumber}
                         </td>
@@ -421,7 +421,7 @@ export function InventoryView({
                           <button
                             type="button"
                             onClick={() => handleOpenAdjustForPart(part.id)}
-                            className="text-[13.5px] font-medium text-[#0d416b] hover:underline"
+                            className="text-[13.5px] font-medium text-[#232527] hover:underline"
                           >
                             Adjust Stock
                           </button>
@@ -461,7 +461,7 @@ export function InventoryView({
                   </tr>
                 ) : (
                   partsRequests.map((req) => (
-                    <tr key={req.id} className="hover:bg-[#00aae7]/6">
+                    <tr key={req.id} className="hover:bg-[#232527]/6">
                       <td className="py-3 px-4 sm:px-6 font-mono text-xs text-[#8c8c8c] whitespace-nowrap">
                         {formatDateTimeLocal(req.created_at)}
                       </td>
@@ -496,7 +496,7 @@ export function InventoryView({
                                   }
                                 });
                               }}
-                              className="px-2.5 py-1 text-xs font-medium text-white bg-[#0d416b] hover:bg-[#232527] rounded"
+                              className="px-2.5 py-1 text-xs font-medium text-white bg-[#232527] hover:bg-[#232527] rounded"
                             >
                               Approve
                             </button>
@@ -562,7 +562,7 @@ export function InventoryView({
                   db.stockMovements.map((sm) => {
                     const pt = db.parts.find((p) => p.id === sm.partId);
                     return (
-                      <tr key={sm.id} className="hover:bg-[#00aae7]/6">
+                      <tr key={sm.id} className="hover:bg-[#232527]/6">
                         <td className="py-3 px-4 sm:px-6 font-mono text-[13.5px] text-[#8c8c8c] whitespace-nowrap">
                           {formatDateTimeLocal(sm.createdAt)}
                         </td>
@@ -580,7 +580,7 @@ export function InventoryView({
                         <td className="py-3 px-4 text-[13.5px] text-[#232527]/80">
                           {sm.reason} · <span className="text-[#8c8c8c]">{sm.actorRole}</span>
                         </td>
-                        <td className={`py-3 px-4 font-mono tabular-nums text-[13.5px] text-right font-semibold whitespace-nowrap ${sm.quantityDelta >= 0 ? 'text-[#0d416b]' : 'text-[#ef4048]'}`}>
+                        <td className={`py-3 px-4 font-mono tabular-nums text-[13.5px] text-right font-semibold whitespace-nowrap ${sm.quantityDelta >= 0 ? 'text-[#232527]' : 'text-[#ef4048]'}`}>
                           {sm.quantityDelta >= 0 ? `+${sm.quantityDelta}` : sm.quantityDelta}
                         </td>
                         <td className="py-3 px-4 sm:px-6 font-mono tabular-nums text-[13.5px] text-right text-[#232527] whitespace-nowrap">
@@ -694,7 +694,7 @@ export function InventoryView({
                     type="checkbox"
                     checked={compatIds.includes(m.id)}
                     onChange={() => toggleCompat(m.id)}
-                    className="rounded border-slate-300 text-[#0d416b]"
+                    className="rounded border-slate-300 text-[#232527]"
                   />
                   <span>{m.name.replace('Ford ', '')}</span>
                 </label>
@@ -705,14 +705,14 @@ export function InventoryView({
             <button
               type="button"
               onClick={() => setAddPartOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-md hover:bg-[#00aae7]/8"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-md hover:bg-[#232527]/8"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingPart}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-md hover:bg-[#232527]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-md hover:bg-[#232527]"
             >
               <Plus className="w-3.5 h-3.5" />
               Save Part
@@ -791,14 +791,14 @@ export function InventoryView({
             <button
               type="button"
               onClick={() => onSetStockModalOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#232527]/8"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingStock || !effectivePartId}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527] disabled:opacity-50"
             >
               <PackagePlus className="w-3.5 h-3.5" />
               Save Stock Update
@@ -901,7 +901,7 @@ export function InventoryView({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]"
             >
               Save Part
             </button>

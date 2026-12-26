@@ -130,13 +130,13 @@ export function PortalDashboard({
   const shortcuts = portal.sections.filter((item) => item.id !== 'dashboard' && (!item.permission || permissions.includes(item.permission)));
   return (
     <div className="space-y-7">
-      <div className="relative overflow-hidden rounded-2xl bg-[#0d416b] px-6 py-7 text-white sm:px-8 sm:py-9">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#232527] to-[#2368a0] px-6 py-7 text-white sm:px-8 sm:py-9">
         <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 h-72 w-72 rounded-full border-[40px] border-white/5" />
-        <div aria-hidden="true" className="pointer-events-none absolute right-24 -bottom-28 h-48 w-48 rounded-full bg-[#00aae7]/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute right-24 -bottom-28 h-48 w-48 rounded-full bg-[#232527]/10" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.17em] text-white/75">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#00aae7]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white" />
               {portal.title}
             </span>
             <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">Welcome, {userName}</h2>
@@ -147,7 +147,7 @@ export function PortalDashboard({
               <button
                 type="button"
                 onClick={onOpenNewBooking}
-                className="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#0d416b] hover:bg-white/90 transition-colors cursor-pointer"
+                className="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#232527] hover:bg-white/90 transition-colors cursor-pointer"
               >
                 New Booking
               </button>
@@ -177,11 +177,11 @@ export function PortalDashboard({
               <div key={card.label} className="rounded-xl border border-[#b7b2b3]/40 bg-white p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-sm font-medium text-[#232527]/70">{card.label}</p>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#00aae7]/10 text-[#0d416b]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#232527]/10 text-[#232527]">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                 </div>
-                <p className="mt-2 font-display text-3xl font-semibold text-[#0d416b] tabular-nums">{card.value}</p>
+                <p className="mt-2 font-display text-3xl font-semibold text-[#232527] tabular-nums">{card.value}</p>
               </div>
             );
           })}
@@ -200,10 +200,10 @@ export function PortalDashboard({
                 type="button"
                 key={item.id}
                 onClick={() => onNavigate(item.id)}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-[#b7b2b3]/40 bg-white px-4 py-4 text-left text-sm font-semibold text-[#0d416b] shadow-sm transition-colors hover:border-[#0d416b]/50 hover:bg-[#00aae7]/5 cursor-pointer"
+                className="group flex items-center justify-between gap-3 rounded-xl border border-[#b7b2b3]/40 bg-white px-4 py-4 text-left text-sm font-semibold text-[#232527] shadow-sm transition-colors hover:border-[#232527]/50 hover:bg-[#232527]/5 cursor-pointer"
               >
                 <span>{item.label}</span>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-[#0d416b] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-[#232527] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -218,7 +218,7 @@ export function PortalDashboard({
                 <h3 className="font-display font-semibold text-[#232527]">4-Day Live Booking Capacity</h3>
                 <p className="text-xs text-[#8c8c8c]">General Service: 20/day · Repair: 5/day</p>
               </div>
-              <button type="button" onClick={() => onNavigate('bookings')} className="text-sm font-medium text-[#0d416b] hover:text-[#0d416b] hover:underline">
+              <button type="button" onClick={() => onNavigate('bookings')} className="text-sm font-medium text-[#232527] hover:text-[#232527] hover:underline">
                 Open Bookings &amp; Check-in
               </button>
             </div>
@@ -240,7 +240,7 @@ export function PortalDashboard({
                         </span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-[#b7b2b3]/40 overflow-hidden">
-                        <div className={`h-full rounded-full ${cap?.general_service_available === 0 ? 'bg-[#ef4048]' : 'bg-[#0d416b]'}`} style={{ width: `${genPct}%` }} />
+                        <div className={`h-full rounded-full ${cap?.general_service_available === 0 ? 'bg-[#ef4048]' : 'bg-[#232527]'}`} style={{ width: `${genPct}%` }} />
                       </div>
                     </div>
                     <div>
@@ -251,7 +251,7 @@ export function PortalDashboard({
                         </span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-[#b7b2b3]/40 overflow-hidden">
-                        <div className={`h-full rounded-full ${cap?.repair_available === 0 ? 'bg-[#ef4048]' : 'bg-[#00aae7]'}`} style={{ width: `${repPct}%` }} />
+                        <div className={`h-full rounded-full ${cap?.repair_available === 0 ? 'bg-[#ef4048]' : 'bg-[#232527]'}`} style={{ width: `${repPct}%` }} />
                       </div>
                     </div>
                   </div>
@@ -263,7 +263,7 @@ export function PortalDashboard({
           <section className="rounded-xl border border-[#b7b2b3]/60 bg-white overflow-hidden">
             <div className="px-6 py-4 border-b border-[#b7b2b3]/45 flex items-center justify-between gap-2 bg-[#f5f6f7]/60">
               <h3 className="font-display font-semibold text-[#232527]">Reception &amp; Check-in Queue</h3>
-              <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-[#0d416b]/10 text-[#0d416b]">
+              <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-[#232527]/10 text-[#232527]">
                 {db.bookings.filter((b) => b.status === 'CONFIRMED').length} awaiting check-in
               </span>
             </div>
@@ -272,10 +272,10 @@ export function PortalDashboard({
                 const cust = db.customers.find((c) => c.id === bk.customerId);
                 const veh = db.vehicles.find((v) => v.id === bk.vehicleId);
                 return (
-                  <div key={bk.id} className="px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#00aae7]/5 transition-colors">
+                  <div key={bk.id} className="px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#232527]/5 transition-colors">
                     <div>
                       <div className="text-sm font-medium text-[#232527]">
-                        <span className="font-mono text-[#0d416b]">{bk.bookingNumber}</span> · {cust?.fullName ?? 'Customer'} ·{' '}
+                        <span className="font-mono text-[#232527]">{bk.bookingNumber}</span> · {cust?.fullName ?? 'Customer'} ·{' '}
                         <span className="font-mono">{veh?.registrationNumber ?? '—'}</span>
                       </div>
                       <div className="text-xs text-[#8c8c8c] mt-0.5">
@@ -286,12 +286,12 @@ export function PortalDashboard({
                       <button
                         type="button"
                         onClick={() => onOpenCheckIn(bk.id)}
-                        className="rounded-md bg-[#0d416b] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#232527] transition-colors cursor-pointer"
+                        className="rounded-md bg-[#232527] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#232527] transition-colors cursor-pointer"
                       >
                         Check In
                       </button>
                     ) : (
-                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-[#00aae7]/12 text-[#0d416b]">
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-[#232527]/12 text-[#232527]">
                         Checked in · Queued for Service Manager
                       </span>
                     )}
@@ -339,7 +339,7 @@ export function PortalDashboard({
           <section className="rounded-xl border border-[#b7b2b3]/60 bg-white p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display font-semibold text-[#232527]">Workshop Capacity Overview</h3>
-              <button type="button" onClick={() => onNavigate('workshop')} className="text-sm font-medium text-[#0d416b] hover:text-[#0d416b] hover:underline">
+              <button type="button" onClick={() => onNavigate('workshop')} className="text-sm font-medium text-[#232527] hover:text-[#232527] hover:underline">
                 Open Workshop &amp; Approvals
               </button>
             </div>
@@ -356,7 +356,7 @@ export function PortalDashboard({
                         <span className="font-mono font-medium text-[#232527]">{c.generalAvailable} / {c.generalLimit} left</span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-[#b7b2b3]/40 overflow-hidden">
-                        <div className="h-full rounded-full bg-[#0d416b]" style={{ width: `${genPct}%` }} />
+                        <div className="h-full rounded-full bg-[#232527]" style={{ width: `${genPct}%` }} />
                       </div>
                     </div>
                     <div>
@@ -365,7 +365,7 @@ export function PortalDashboard({
                         <span className="font-mono font-medium text-[#232527]">{c.repairAvailable} / {c.repairLimit} left</span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-[#b7b2b3]/40 overflow-hidden">
-                        <div className="h-full rounded-full bg-[#00aae7]" style={{ width: `${repPct}%` }} />
+                        <div className="h-full rounded-full bg-[#232527]" style={{ width: `${repPct}%` }} />
                       </div>
                     </div>
                   </div>
@@ -394,7 +394,7 @@ export function PortalDashboard({
             && !proposals.some((other) => other.service_order_id === proposal.service_order_id && other.revision_no > proposal.revision_no)
             && (proposal.manager_status === 'APPROVED' || (proposal.manager_status === 'PENDING' && booking?.serviceType === 'GENERAL'));
         }).map((proposal) =>
-          <section key={proposal.id} className="rounded-xl border border-[#00aae7]/50 border-l-4 border-l-[#00aae7] bg-white p-5">
+          <section key={proposal.id} className="rounded-xl border border-[#232527]/50 border-l-4 border-l-[#232527] bg-white p-5">
             <h3 className="font-display font-semibold text-[#232527]">Repair proposal awaiting your decision</h3>
             <p className="mt-2 text-sm text-[#232527]">Estimated total: <span className="font-mono font-semibold">{proposal.estimated_total}</span></p>
             <p className="mt-1 text-sm text-[#8c8c8c]">Estimated repair duration: {proposal.estimated_days} days</p>
@@ -409,7 +409,7 @@ export function PortalDashboard({
             )}
             {decisionError && <p role="alert" className="mt-2 text-sm text-[#ef4048]">{decisionError}</p>}
             <div className="mt-4 flex gap-2.5">
-              <button type="button" disabled={pendingDecision} onClick={() => void decide(proposal.id, 'APPROVED')} className="rounded-md bg-[#0d416b] hover:bg-[#232527] px-4 py-2 text-sm font-medium text-white transition-colors cursor-pointer">Approve</button>
+              <button type="button" disabled={pendingDecision} onClick={() => void decide(proposal.id, 'APPROVED')} className="rounded-md bg-[#232527] hover:bg-[#232527] px-4 py-2 text-sm font-medium text-white transition-colors cursor-pointer">Approve</button>
               <button type="button" disabled={pendingDecision} onClick={() => void decide(proposal.id, 'REJECTED')} className="rounded-md border border-[#ef4048] px-4 py-2 text-sm font-medium text-[#ef4048] hover:bg-[#ef4048]/10 transition-colors cursor-pointer">Reject</button>
             </div>
           </section>)}

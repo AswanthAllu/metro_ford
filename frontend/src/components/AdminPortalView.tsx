@@ -352,15 +352,29 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
     return (
       <div role="alert" className="bg-white border border-[#ef4048]/40 rounded-xl p-6 space-y-3">
         <p className="text-sm text-[#ef4048]">{loadError}</p>
-        <button type="button" onClick={() => void loadAdminData()} className="px-3 py-1.5 text-sm bg-[#0d416b] text-white rounded-md">Retry</button>
+        <button type="button" onClick={() => void loadAdminData()} className="px-3 py-1.5 text-sm bg-[#232527] text-white rounded-md">Retry</button>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6">
+    <div className="space-y-6">
+      {tab === 'dashboard' && (
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#232527] to-[#2368a0] px-6 py-7 text-white sm:px-8 sm:py-9">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 h-72 w-72 rounded-full border-[40px] border-white/5" />
+          <div aria-hidden="true" className="pointer-events-none absolute right-24 -bottom-28 h-48 w-48 rounded-full bg-white/5" />
+          <div className="relative max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.17em] text-white/75">Admin console</p>
+            <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              Welcome, {currentUser?.fullName ?? 'Administrator'}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-white/75">Manage staff, access, and dealership operations from one place.</p>
+          </div>
+        </section>
+      )}
+      <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6">
       <aside className="bg-white border border-[#b7b2b3]/60 rounded-xl p-3 h-fit space-y-1 shadow-xs">
-        <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#0d416b] border-b border-[#b7b2b3]/30 mb-1">
+        <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#232527] border-b border-[#b7b2b3]/30 mb-1">
           Administration
         </div>
         {ADMIN_SIDEBAR.map(({ id, label, icon: Icon }) => (
@@ -370,11 +384,11 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
             onClick={() => setTab(id)}
             className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
               tab === id
-                ? 'bg-[#0d416b] text-white border-l-2 border-[#00aae7]'
-                : 'text-[#232527]/80 hover:bg-[#00aae7]/10 hover:text-[#0d416b]'
+                ? 'bg-[#232527] text-white border-l-2 border-[#232527]'
+                : 'text-[#232527]/80 hover:bg-[#232527]/10 hover:text-[#232527]'
             }`}
           >
-            <Icon className={`w-4 h-4 shrink-0 ${tab === id ? 'text-[#00aae7]' : 'text-[#8c8c8c]'}`} />
+            <Icon className={`w-4 h-4 shrink-0 ${tab === id ? 'text-white' : 'text-[#8c8c8c]'}`} />
             <span>{label}</span>
           </button>
         ))}
@@ -386,10 +400,10 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
             {/* Primary 4 KPI Summary Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { label: 'Total Staff Accounts', value: metrics.totalEmployees ?? 0, accent: 'border-t-[#0d416b]' },
-                { label: 'Active Staff', value: metrics.activeEmployees ?? 0, accent: 'border-t-[#00aae7]' },
+                { label: 'Total Staff Accounts', value: metrics.totalEmployees ?? 0, accent: 'border-t-[#232527]' },
+                { label: 'Active Staff', value: metrics.activeEmployees ?? 0, accent: 'border-t-[#232527]' },
                 { label: 'Inactive Staff', value: metrics.inactiveEmployees ?? 0, accent: 'border-t-[#8c8c8c]' },
-                { label: 'Pending Invites', value: metrics.pendingInvitations ?? 0, accent: 'border-t-[#0d416b]' },
+                { label: 'Pending Invites', value: metrics.pendingInvitations ?? 0, accent: 'border-t-[#232527]' },
               ].map((m) => (
                 <div key={m.label} className={`bg-white border border-[#b7b2b3]/60 border-t-2 ${m.accent} rounded-xl p-4 shadow-xs`}>
                   <div className="text-xs text-[#8c8c8c] font-medium">{m.label}</div>
@@ -402,7 +416,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
             <section className="bg-white border border-[#b7b2b3]/60 rounded-xl p-5 shadow-xs">
               <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#b7b2b3]/35">
                 <h3 className="font-display text-sm font-semibold text-[#232527]">Role Distribution &amp; Configuration</h3>
-                <span className="text-xs font-mono text-[#0d416b] bg-[#00aae7]/10 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-mono text-[#232527] bg-[#232527]/10 px-2.5 py-0.5 rounded-full">
                   {metrics.totalRoles ?? 0} Configured Roles
                 </span>
               </div>
@@ -437,7 +451,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                     {recentActivities.map((a) => (
                       <li key={a.id} className="py-2.5 flex items-center justify-between gap-3">
                         <div>
-                          <span className="font-mono font-semibold text-[#0d416b]">{a.action}</span>
+                          <span className="font-mono font-semibold text-[#232527]">{a.action}</span>
                           <span className="text-[#232527]/80 ml-2">{a.actor_name} → {a.target_type}:{a.target_id}</span>
                         </div>
                         <span className="font-mono text-[#8c8c8c] shrink-0">{new Date(a.created_at).toLocaleString()}</span>
@@ -482,14 +496,14 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                 <p className="text-xs text-[#8c8c8c]">Create staff, edit details, assign roles, reset passwords, and manage activation.</p>
               </div>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => void loadAdminData()} className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8">
+                <button type="button" onClick={() => void loadAdminData()} className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] border border-[#b7b2b3]/60 rounded-lg hover:bg-[#232527]/8">
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                   Refresh
                 </button>
                 <button
                   type="button"
                   onClick={() => { setCreatedInviteToken(null); setCreateUserOpen(true); }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]"
                 >
                   <Plus className="w-4 h-4" />
                   Create Staff
@@ -547,14 +561,14 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                         </td>
                         <td className="py-3 pr-4">
                           {u.roles.map((r) => (
-                            <span key={r.id} className="inline-block px-2 py-0.5 text-xs font-medium rounded-full bg-[#00aae7]/10 text-[#0d416b]">
+                            <span key={r.id} className="inline-block px-2 py-0.5 text-xs font-medium rounded-full bg-[#232527]/10 text-[#232527]">
                               {r.name}
                             </span>
                           ))}
                         </td>
                         <td className="py-3 pr-4">
                           <span className={`inline-block px-2 py-0.5 text-xs font-medium rounded-full ${
-                            u.status === 'ACTIVE' ? 'bg-[#00aae7]/10 text-[#0d416b]' : 'bg-[#f5f6f7] text-[#232527]/80'
+                            u.status === 'ACTIVE' ? 'bg-[#232527]/10 text-[#232527]' : 'bg-[#f5f6f7] text-[#232527]/80'
                           }`}>
                             {u.status}
                           </span>
@@ -573,14 +587,14 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                               setEditPhone(u.phone);
                               setEditBay(u.bayNumber ?? '');
                             }}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-[#b7b2b3]/60 rounded-md hover:bg-[#00aae7]/8"
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-[#b7b2b3]/60 rounded-md hover:bg-[#232527]/8"
                           >
                             <Pencil className="w-3 h-3" /> Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => { setResetUser(u); setResetPwd(''); setResetReason(''); }}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-[#b7b2b3]/60 rounded-md hover:bg-[#00aae7]/8"
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-[#b7b2b3]/60 rounded-md hover:bg-[#232527]/8"
                           >
                             <Lock className="w-3 h-3" /> Reset Pwd
                           </button>
@@ -589,14 +603,14 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                               <button
                                 type="button"
                                 onClick={() => { setChangeRoleUser(u); setNextRoleId(u.roles[0]?.id ?? roles[0]?.id ?? ''); }}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#0d416b] bg-[#00aae7]/10 rounded-md hover:bg-[#d2effa]"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#232527] bg-[#232527]/10 rounded-md hover:bg-[#f5f6f7]"
                               >
                                 <UserCog className="w-3 h-3" /> Role
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmToggleUser(u)}
-                                className="px-2 py-1 text-xs font-medium border border-[#b7b2b3]/60 rounded-md hover:bg-[#00aae7]/8"
+                                className="px-2 py-1 text-xs font-medium border border-[#b7b2b3]/60 rounded-md hover:bg-[#232527]/8"
                               >
                                 {u.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
                               </button>
@@ -634,7 +648,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                     <button
                       type="button"
                       onClick={() => { setMatrixRoleId(r.id); setTab('permissions'); }}
-                      className="text-[#0d416b] font-medium hover:underline"
+                      className="text-[#232527] font-medium hover:underline"
                     >
                       View Permissions →
                     </button>
@@ -674,11 +688,11 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                       return (
                         <tr key={p.id}>
                           <td className="py-2 pr-3 capitalize text-[#232527]/80">{mod.replace('_', ' ')}</td>
-                          <td className="py-2 pr-3 font-mono text-[#0d416b]">{p.code}</td>
+                          <td className="py-2 pr-3 font-mono text-[#232527]">{p.code}</td>
                           <td className="py-2 pr-3 text-[#232527]/80">{p.description}</td>
                           <td className="py-2 pr-3 font-mono text-xs text-[#8c8c8c]">{p.accessScope ?? 'DEALERSHIP'}</td>
                           <td className="py-2 text-right">
-                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${enabled ? 'bg-[#00aae7]/10 text-[#0d416b]' : 'bg-[#f5f6f7] text-[#8c8c8c]'}`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${enabled ? 'bg-[#232527]/10 text-[#232527]' : 'bg-[#f5f6f7] text-[#8c8c8c]'}`}>
                               {enabled ? 'Enabled' : 'Disabled'}
                             </span>
                           </td>
@@ -699,7 +713,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                 <h2 className="font-display text-lg font-semibold text-[#232527]">Immutable Audit Logs</h2>
                 <p className="text-xs text-[#8c8c8c]">Persistent administrative and security events (read-only).</p>
               </div>
-              <button type="button" onClick={() => void loadAdminData()} className="px-3 py-1.5 text-xs border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8">Refresh</button>
+              <button type="button" onClick={() => void loadAdminData()} className="px-3 py-1.5 text-xs border border-[#b7b2b3]/60 rounded-lg hover:bg-[#232527]/8">Refresh</button>
             </div>
             {auditLogs.length === 0 ? (
               <p className="py-8 text-center text-sm text-[#8c8c8c]">No audit log entries recorded yet.</p>
@@ -720,7 +734,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
                       <tr key={l.id}>
                         <td className="py-2.5 pr-3 font-mono text-[#8c8c8c] whitespace-nowrap">{new Date(l.created_at).toLocaleString()}</td>
                         <td className="py-2.5 pr-3">{l.actor_name} <span className="text-[#8c8c8c]">({l.actor_email})</span></td>
-                        <td className="py-2.5 pr-3 font-mono font-semibold text-[#0d416b]">{l.action}</td>
+                        <td className="py-2.5 pr-3 font-mono font-semibold text-[#232527]">{l.action}</td>
                         <td className="py-2.5 pr-3 font-mono">{l.target_type}:{l.target_id}</td>
                         <td className="py-2.5 text-[#232527]/80">{l.reason ?? '—'}</td>
                       </tr>
@@ -782,7 +796,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
               Enable operational notifications &amp; reminders
             </label>
             <div className="pt-2">
-              <button type="submit" disabled={savingSettings} className="px-4 py-2 text-sm font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527] disabled:opacity-50">
+              <button type="submit" disabled={savingSettings} className="px-4 py-2 text-sm font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527] disabled:opacity-50">
                 {savingSettings ? 'Saving...' : 'Save Configuration'}
               </button>
             </div>
@@ -794,7 +808,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
       <Modal open={createUserOpen} onClose={() => setCreateUserOpen(false)} title="Create Staff Account">
         <form onSubmit={handleCreateEmployee} className="space-y-3">
           {createdInviteToken && (
-            <div className="p-3 bg-[#00aae7]/10 border border-[#8fd7f4] rounded-lg text-xs text-[#0d416b] break-all">
+            <div className="p-3 bg-[#232527]/10 border border-[#232527]/40 rounded-lg text-xs text-[#232527] break-all">
               <strong>Invitation Token:</strong> <span className="font-mono">{createdInviteToken}</span>
             </div>
           )}
@@ -841,7 +855,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
           )}
           <div className="pt-2 flex justify-end gap-2">
             <button type="button" onClick={() => setCreateUserOpen(false)} className="px-4 py-2 text-sm border border-[#b7b2b3]/60 rounded-lg">Cancel</button>
-            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]">Create Staff</button>
+            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]">Create Staff</button>
           </div>
         </form>
       </Modal>
@@ -869,7 +883,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
           </label>
           <div className="pt-2 flex justify-end gap-2">
             <button type="button" onClick={() => setEditUser(null)} className="px-4 py-2 text-sm border border-[#b7b2b3]/60 rounded-lg">Cancel</button>
-            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#0d416b] rounded-lg">Save Changes</button>
+            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#232527] rounded-lg">Save Changes</button>
           </div>
         </form>
       </Modal>
@@ -887,7 +901,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
           </label>
           <div className="pt-2 flex justify-end gap-2">
             <button type="button" onClick={() => setResetUser(null)} className="px-4 py-2 text-sm border border-[#b7b2b3]/60 rounded-lg">Cancel</button>
-            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#0d416b] rounded-lg">Reset Password</button>
+            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#232527] rounded-lg">Reset Password</button>
           </div>
         </form>
       </Modal>
@@ -915,7 +929,7 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
           </label>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setChangeRoleUser(null)} className="px-4 py-2 text-sm border border-[#b7b2b3]/60 rounded-lg">Cancel</button>
-            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]">Confirm Role Change</button>
+            <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]">Confirm Role Change</button>
           </div>
         </form>
       </Modal>
@@ -936,13 +950,14 @@ export function AdminPortalView({ onToast }: { onToast: (msg: string, tone?: 'su
             <button
               type="button"
               onClick={() => void handleConfirmToggleStatus()}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
+              className="px-4 py-2 text-sm font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]"
             >
               Confirm
             </button>
           </div>
         </div>
       </Modal>
+      </div>
     </div>
   );
 }

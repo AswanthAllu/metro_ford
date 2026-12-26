@@ -624,7 +624,7 @@ export default function App() {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-md hover:bg-[#232527]"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-md hover:bg-[#232527]"
             >
               Confirm Check-In
             </button>

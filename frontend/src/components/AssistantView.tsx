@@ -256,12 +256,12 @@ export function AssistantView({
         <div className="rounded-2xl border border-[#b7b2b3]/40 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-white">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#232527] text-white">
                 <Bot className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0d416b]">AI workshop tools</p>
-              <h2 className="mt-1 font-display text-lg font-semibold text-[#0d416b]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232527]">AI workshop tools</p>
+              <h2 className="mt-1 font-display text-lg font-semibold text-[#232527]">
                 Service Manager AI – Inspection & Repair Analysis
               </h2>
               <p className="mt-1 text-sm text-[#232527]/70">
@@ -289,7 +289,7 @@ export function AssistantView({
                 type="button"
                 disabled={!effectiveSrId || analyzing}
                 onClick={() => void handleRunRepairAnalysis()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0d416b] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#232527] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
               >
                 {analyzing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />}
                 Run AI Repair Analysis
@@ -299,9 +299,9 @@ export function AssistantView({
         </div>
 
         {effectiveSrId && !hasInspection && (
-          <form onSubmit={(e) => void handleSaveInspectionAndAnalyze(e)} className="rounded-xl border border-[#00aae7]/40 bg-[#00aae7]/10/40 p-5 shadow-xs space-y-4">
+          <form onSubmit={(e) => void handleSaveInspectionAndAnalyze(e)} className="rounded-xl border border-[#232527]/40 bg-[#232527]/10/40 p-5 shadow-xs space-y-4">
             <div>
-              <h3 className="font-['Outfit'] text-base font-semibold text-[#0D416B]">
+              <h3 className="font-['Outfit'] text-base font-semibold text-[#232527]">
                 Record Inspection Findings (Required Before AI Analysis)
               </h3>
               <p className="text-xs text-[#232527]/80 mt-0.5">
@@ -361,7 +361,7 @@ export function AssistantView({
               <button
                 type="submit"
                 disabled={savingInsp || analyzing}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0D416B] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#232527] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
               >
                 {(savingInsp || analyzing) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />}
                 Save Inspection & Run AI Analysis
@@ -374,8 +374,8 @@ export function AssistantView({
           <div className="rounded-xl border border-[#b7b2b3]/60 bg-white p-6 shadow-xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#b7b2b3]/30 pb-3">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00aae7]/10 px-2.5 py-0.5 font-mono text-xs font-medium text-[#0D416B]">
-                  <Bot className="h-3.5 w-3.5 text-[#0d416b]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#232527]/10 px-2.5 py-0.5 font-mono text-xs font-medium text-[#232527]">
+                  <Bot className="h-3.5 w-3.5 text-[#232527]" />
                   {analysis.agentName} · {analysis.mode ?? 'DEMO_MODE'}
                 </span>
                 <h3 className="mt-2 font-['Outfit'] text-base font-semibold text-[#232527]">
@@ -384,7 +384,7 @@ export function AssistantView({
               </div>
               <div className="text-right font-mono text-sm">
                 <div className="text-xs text-[#8c8c8c]">Estimated Total ({analysis.estimatedCost.pricingSource})</div>
-                <div className="text-lg font-semibold text-[#0D416B]">
+                <div className="text-lg font-semibold text-[#232527]">
                   ₹{analysis.estimatedCost.estimatedTotal.toLocaleString('en-IN')}
                 </div>
               </div>
@@ -428,7 +428,7 @@ export function AssistantView({
                 type="button"
                 disabled={submittingPlan}
                 onClick={() => void handleCreateProposalFromAnalysis()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0D416B] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#232527] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
               >
                 {submittingPlan && <Loader2 className="h-4 w-4 animate-spin" />}
                 Submit Repair Proposal
@@ -445,11 +445,11 @@ export function AssistantView({
         <div className="overflow-hidden rounded-2xl border border-[#b7b2b3]/40 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#b7b2b3]/30 bg-white px-5 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-white">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#232527] text-white">
                 <Bot className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0d416b]">Workshop advisor</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232527]">Workshop advisor</p>
               <h3 className="font-display text-base font-semibold text-[#232527]">
                 Workshop Advisor AI Chat (Diagnostics, Work Distribution & Parts Reservation)
               </h3>
@@ -462,7 +462,7 @@ export function AssistantView({
           <div className="max-h-96 min-h-64 overflow-y-auto bg-[#f5f6f7]/70 p-4 sm:p-5 space-y-4">
             {smChatMessages.length === 0 ? (
               <div className="mx-auto flex max-w-xl flex-col items-center py-8 text-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#0d416b] shadow-sm">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#232527] shadow-sm">
                   <Sparkles className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <p className="mt-3 text-sm font-semibold text-[#232527]">How can I help with the workshop?</p>
@@ -477,14 +477,14 @@ export function AssistantView({
                   className={`flex items-end gap-2 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   {m.role === 'assistant' && (
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0d416b] text-white">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#232527] text-white">
                       <Bot className="h-4 w-4" aria-hidden="true" />
                     </span>
                   )}
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 whitespace-pre-wrap break-words shadow-sm ${
                       m.role === 'user'
-                        ? 'rounded-br-md bg-[#0d416b] text-white'
+                        ? 'rounded-br-md bg-[#232527] text-white'
                         : 'rounded-bl-md border border-[#b7b2b3]/35 bg-white text-[#232527]'
                     }`}
                   >
@@ -495,7 +495,7 @@ export function AssistantView({
             )}
             {smChatBusy && (
               <div className="flex items-center gap-2 text-xs text-[#8c8c8c]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0d416b]" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#232527]" />
                 Analyzing workshop schedule, technician workload & stock…
               </div>
             )}
@@ -512,7 +512,7 @@ export function AssistantView({
               type="submit"
               disabled={smChatBusy || !smChatInput.trim()}
               aria-label={smChatBusy ? 'Sending message' : 'Send message'}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#232527] text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
             >
               {smChatBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </button>
@@ -527,7 +527,7 @@ export function AssistantView({
       <aside className="flex max-h-64 min-w-0 flex-col gap-3 rounded-2xl border border-[#b7b2b3]/40 bg-white p-4 shadow-sm lg:max-h-[680px]">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0d416b]">Booking support</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232527]">Booking support</p>
             <h2 className="mt-1 font-display text-base font-semibold text-[#232527]">Conversations</h2>
           </div>
           <button
@@ -535,7 +535,7 @@ export function AssistantView({
             onClick={() => void handleNewSession()}
             aria-label="Start new conversation"
             title="Start new conversation"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0d416b] text-white transition-colors hover:bg-[#232527]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#232527] text-white transition-colors hover:bg-[#232527]"
           >
             <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -557,7 +557,7 @@ export function AssistantView({
                 aria-pressed={s.id === effectiveSessionId}
                 className={`w-full truncate rounded-xl px-3 py-3 text-left text-sm font-medium transition ${
                   s.id === effectiveSessionId
-                    ? 'border border-[#0d416b]/20 bg-[#0d416b]/10 text-[#0d416b]'
+                    ? 'border border-[#232527]/20 bg-[#232527]/10 text-[#232527]'
                     : 'border border-transparent text-[#232527]/75 hover:bg-[#f5f6f7]'
                 }`}
               >
@@ -570,11 +570,11 @@ export function AssistantView({
 
       <section aria-label="Booking assistant chat" className="flex h-[min(72vh,720px)] min-h-[480px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#b7b2b3]/40 bg-white shadow-sm">
         <div className="flex items-center gap-3 border-b border-[#b7b2b3]/30 px-4 py-4 sm:px-5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-white shadow-sm">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#232527] text-white shadow-sm">
             <Bot className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0d416b]">Metro Ford Service</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232527]">Metro Ford Service</p>
             <h3 className="font-display text-base font-semibold text-[#232527]">
               Booking assistant <span className="font-normal text-[#232527]/65">· Alex</span>
             </h3>
@@ -585,12 +585,12 @@ export function AssistantView({
         <div className="flex-1 space-y-5 overflow-y-auto bg-[#f5f6f7]/70 p-4 sm:p-6">
           {loadingMessages ? (
             <div role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-[#232527]/65">
-              <Loader2 className="h-4 w-4 animate-spin text-[#0d416b]" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#232527]" />
               Loading conversation…
             </div>
           ) : messages.length === 0 ? (
             <div className="mx-auto flex max-w-md flex-col items-center py-8 text-center sm:py-14">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#0d416b] shadow-sm">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#232527] shadow-sm">
                 <Sparkles className="h-6 w-6" aria-hidden="true" />
               </span>
               <h4 className="mt-4 font-display text-lg font-semibold text-[#232527]">How can I help you today?</h4>
@@ -603,7 +603,7 @@ export function AssistantView({
                     key={suggestion}
                     type="button"
                     onClick={() => setPrompt(suggestion)}
-                    className="rounded-full border border-[#0d416b]/20 bg-white px-3 py-2 text-xs font-medium text-[#0d416b] transition-colors hover:border-[#0d416b]/50 hover:bg-[#0d416b]/5"
+                    className="rounded-full border border-[#232527]/20 bg-white px-3 py-2 text-xs font-medium text-[#232527] transition-colors hover:border-[#232527]/50 hover:bg-[#232527]/5"
                   >
                     {suggestion}
                   </button>
@@ -617,19 +617,19 @@ export function AssistantView({
                 className={`flex items-end gap-2.5 ${m.sender_type === 'CUSTOMER' ? 'justify-end' : 'justify-start'}`}
               >
                 {m.sender_type !== 'CUSTOMER' && (
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0d416b] text-white">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#232527] text-white">
                     <Bot className="h-4 w-4" aria-hidden="true" />
                   </span>
                 )}
                 <div
                   className={`max-w-[min(85%,42rem)] rounded-2xl px-4 py-3 shadow-sm ${
                     m.sender_type === 'CUSTOMER'
-                      ? 'rounded-br-md bg-[#0d416b] text-white'
+                      ? 'rounded-br-md bg-[#232527] text-white'
                       : 'rounded-bl-md border border-[#b7b2b3]/35 bg-white text-[#232527]'
                   }`}
                 >
                   <div className={`mb-1.5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] ${
-                    m.sender_type === 'CUSTOMER' ? 'text-white/70' : 'text-[#0d416b]'
+                    m.sender_type === 'CUSTOMER' ? 'text-white/70' : 'text-[#232527]'
                   }`}>
                     {m.sender_type === 'CUSTOMER' ? (
                       <><CircleUserRound className="h-3.5 w-3.5" aria-hidden="true" /> You</>
@@ -654,11 +654,11 @@ export function AssistantView({
           )}
           {sending && (
             <div role="status" className="flex items-end gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0d416b] text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#232527] text-white">
                 <Bot className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-[#b7b2b3]/35 bg-white px-4 py-3 text-sm text-[#232527]/65 shadow-sm">
-                <Loader2 className="h-4 w-4 animate-spin text-[#0d416b]" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#232527]" />
                 Alex is typing…
               </div>
             </div>
@@ -686,7 +686,7 @@ export function AssistantView({
             disabled={sending || !prompt.trim()}
             aria-label={sending ? 'Sending message' : 'Send message'}
             title="Send message"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-white transition-colors hover:bg-[#232527] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#232527] text-white transition-colors hover:bg-[#232527] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </button>

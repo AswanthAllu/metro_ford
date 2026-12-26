@@ -44,14 +44,14 @@ export function CustomerAccountView({ view }: { view: 'profile' | 'history' }) {
   if (error && (view === 'history' || !profile)) return <p role="alert" className="rounded-xl border border-[#ef4048]/40 bg-white p-6 text-sm text-[#ef4048]">{error}</p>;
   if (view === 'history') {
     return <section className="rounded-xl border border-[#b7b2b3]/40 bg-white p-6">
-      <h2 className="font-display text-xl font-semibold text-[#0d416b]">Service history</h2>
+      <h2 className="font-display text-xl font-semibold text-[#232527]">Service history</h2>
       <p className="mt-1 text-sm text-[#232527]/65">Review your previous bookings and service progress.</p>
       {history.length === 0 ? <p className="mt-5 rounded-lg bg-[#f5f6f7] p-5 text-sm text-[#232527]/65">No service history yet.</p> :
         <ul className="mt-5 divide-y divide-[#b7b2b3]/30">{history.map((item) =>
           <li key={item.booking_id} className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
-            <span className="font-semibold text-[#0d416b]">{new Date(item.booking_date).toLocaleDateString()}</span>
+            <span className="font-semibold text-[#232527]">{new Date(item.booking_date).toLocaleDateString()}</span>
             <div className="flex flex-wrap gap-2">
-              <span className="rounded-md bg-[#00aae7]/10 px-2.5 py-1 text-xs font-medium text-[#0d416b]">Booking: {item.booking_status.replaceAll('_', ' ')}</span>
+              <span className="rounded-md bg-[#232527]/10 px-2.5 py-1 text-xs font-medium text-[#232527]">Booking: {item.booking_status.replaceAll('_', ' ')}</span>
               {item.service_order_status && <span className="rounded-md bg-[#f5f6f7] px-2.5 py-1 text-xs font-medium text-[#232527]/80">Service: {item.service_order_status.replaceAll('_', ' ')}</span>}
             </div>
           </li>)}</ul>}
@@ -77,13 +77,13 @@ export function CustomerAccountView({ view }: { view: 'profile' | 'history' }) {
     await refreshMe();
   }}>
     <div>
-      <h2 className="font-display text-xl font-semibold text-[#0d416b]">Profile details</h2>
+      <h2 className="font-display text-xl font-semibold text-[#232527]">Profile details</h2>
       <p className="mt-1 text-sm text-[#232527]/65">Update your account information.</p>
     </div>
     {error && <p role="alert" className="text-sm text-[#ef4048]">{error}</p>}
-    {saved && <p role="status" className="text-sm text-[#0d416b]">Profile saved.</p>}
+    {saved && <p role="status" className="text-sm text-[#232527]">Profile saved.</p>}
     <label className="block text-sm font-medium text-[#232527]">Name<input required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="mt-2 w-full rounded-lg border border-[#b7b2b3]/70 px-3 py-2.5 font-normal" /></label>
     <label className="block text-sm font-medium text-[#232527]">Email<input required type="email" value={profile.email ?? ''} onChange={(e) => setProfile({ ...profile, email: e.target.value })} className="mt-2 w-full rounded-lg border border-[#b7b2b3]/70 px-3 py-2.5 font-normal" /></label>
-    <button type="submit" disabled={saving} className="rounded-lg bg-[#0d416b] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#232527] disabled:opacity-50">{saving ? 'Saving...' : 'Save Profile'}</button>
+    <button type="submit" disabled={saving} className="rounded-lg bg-[#232527] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#232527] disabled:opacity-50">{saving ? 'Saving...' : 'Save Profile'}</button>
   </form>;
 }

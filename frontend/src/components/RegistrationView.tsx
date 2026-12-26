@@ -98,13 +98,13 @@ export function RegistrationView({ onBackToLogin }: RegistrationViewProps) {
     `w-full h-10 px-3.5 text-[14px] bg-white border rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 ${
       hasError
         ? 'border-[#ef4048] focus:border-[#ef4048] focus:ring-[#ef4048]/15'
-        : 'border-[#b7b2b3] hover:border-[#8c8c8c] focus:border-[#00aae7] focus:ring-[#00aae7]/15'
+        : 'border-[#b7b2b3] hover:border-[#8c8c8c] focus:border-[#232527] focus:ring-[#232527]/15'
     }`;
 
   return (
     <div className="min-h-screen mfs-auth-backdrop flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mfs-card-enter">
-        <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#232527] border border-[#00aae7]/40 text-white text-xs font-semibold tracking-wide uppercase shadow-xs">
+        <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#232527] border border-[#232527]/40 text-white text-xs font-semibold tracking-wide uppercase shadow-xs">
           <FordLogo className="w-10 h-4" />
           Metro Ford Service Portal
         </div>
@@ -125,8 +125,8 @@ export function RegistrationView({ onBackToLogin }: RegistrationViewProps) {
           )}
 
           {successMsg && (
-            <div role="status" className="mb-4 p-3 rounded-lg bg-[#00aae7]/10 border border-[#00aae7]/40 text-[13.5px] text-[#0d416b] flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#2368a0]" />
+            <div role="status" className="mb-4 p-3 rounded-lg bg-[#232527]/10 border border-[#232527]/40 text-[13.5px] text-[#232527] flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#232527]" />
               <span>{successMsg}</span>
             </div>
           )}
@@ -231,7 +231,7 @@ export function RegistrationView({ onBackToLogin }: RegistrationViewProps) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-10 inline-flex items-center justify-center gap-2 px-4 text-[14px] font-medium text-white bg-[#2368a0] rounded-lg hover:bg-[#0d416b] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-150"
+              className="w-full h-10 inline-flex items-center justify-center gap-2 px-4 text-[14px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-150"
             >
               {loading ? (
                 <>
@@ -252,7 +252,7 @@ export function RegistrationView({ onBackToLogin }: RegistrationViewProps) {
             <button
               type="button"
               onClick={() => onBackToLogin()}
-              className="text-[#2368a0] font-medium hover:text-[#0d416b] hover:underline"
+              className="text-[#232527] font-medium hover:text-[#232527] hover:underline"
             >
               Back to Login
             </button>

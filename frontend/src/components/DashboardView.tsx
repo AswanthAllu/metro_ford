@@ -72,7 +72,7 @@ export function DashboardView({
     return (
       <div className="space-y-6">
         <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-6">
-          <p className="text-[13.5px] font-medium text-[#2368a0]">Metro Ford Service · Customer Booking Window</p>
+          <p className="text-[13.5px] font-medium text-[#232527]">Metro Ford Service · Customer Booking Window</p>
           <h2 className="text-2xl font-semibold text-[#232527] mt-1">
             Check live bay availability and schedule your Ford service.
           </h2>
@@ -83,7 +83,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={onOpenNewBooking}
-              className="inline-flex items-center gap-2 px-4 py-2 text-[13.5px] font-medium text-white bg-[#2368a0] rounded-lg hover:bg-[#0d416b] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527] transition-colors whitespace-nowrap shrink-0"
             >
               <CalendarCheck2 className="w-4 h-4" />
               Book Service Slot
@@ -91,7 +91,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onOpenAssistantWithContext('BOOKING')}
-              className="inline-flex items-center gap-2 px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#232527]/8 transition-colors whitespace-nowrap shrink-0"
             >
               <MessageSquare className="w-4 h-4" />
               Ask Booking Assistant
@@ -115,7 +115,7 @@ export function DashboardView({
                     </div>
                     <div className="h-1.5 bg-[#f5f6f7] rounded-full mt-1.5 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${cap.generalRemaining === 0 ? 'bg-[#ef4048]' : 'bg-[#2368a0]'}`}
+                        className={`h-full rounded-full ${cap.generalRemaining === 0 ? 'bg-[#ef4048]' : 'bg-[#232527]'}`}
                         style={{ width: `${Math.min(100, (cap.generalReserved / cap.generalCapacity) * 100)}%` }}
                       />
                     </div>
@@ -129,7 +129,7 @@ export function DashboardView({
                     </div>
                     <div className="h-1.5 bg-[#f5f6f7] rounded-full mt-1.5 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${cap.repairRemaining === 0 ? 'bg-[#ef4048]' : 'bg-[#00aae7]'}`}
+                        className={`h-full rounded-full ${cap.repairRemaining === 0 ? 'bg-[#ef4048]' : 'bg-[#232527]'}`}
                         style={{ width: `${Math.min(100, (cap.repairReserved / cap.repairCapacity) * 100)}%` }}
                       />
                     </div>
@@ -147,8 +147,8 @@ export function DashboardView({
         </div>
 
         {proposals.filter((p) => p.manager_status === 'APPROVED' && p.customer_status === 'PENDING').length > 0 && (
-          <div className="bg-white border border-[#00aae7]/40 rounded-xl p-6 space-y-3">
-            <h3 className="font-display text-[15.5px] font-semibold text-[#0D416B]">
+          <div className="bg-white border border-[#232527]/40 rounded-xl p-6 space-y-3">
+            <h3 className="font-display text-[15.5px] font-semibold text-[#232527]">
               Repair Proposals Awaiting Your Approval
             </h3>
             <div className="divide-y divide-[#b7b2b3]/30">
@@ -177,7 +177,7 @@ export function DashboardView({
                             }
                           });
                         }}
-                        className="px-3 py-1.5 text-xs font-medium text-white bg-[#2368a0] hover:bg-[#0d416b] rounded-lg"
+                        className="px-3 py-1.5 text-xs font-medium text-white bg-[#232527] hover:bg-[#232527] rounded-lg"
                       >
                         Approve Proposal
                       </button>
@@ -242,7 +242,7 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={() => onNavigate('inventory')}
-                className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#2368a0] hover:underline whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#232527] hover:underline whitespace-nowrap shrink-0"
               >
                 Open Inventory <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -267,7 +267,7 @@ export function DashboardView({
                     </tr>
                   ) : (
                     lowStockParts.map((part) => (
-                      <tr key={part.id} className="hover:bg-[#00aae7]/6">
+                      <tr key={part.id} className="hover:bg-[#232527]/6">
                         <td className="py-3 px-6 font-medium text-[#232527]">{part.name}</td>
                         <td className="py-3 px-4 font-mono text-[13.5px] text-[#232527]/80">{part.partNumber}</td>
                         <td className="py-3 px-4 font-mono tabular-nums text-right text-[#232527] font-medium">{part.quantityAvailable}</td>
@@ -278,7 +278,7 @@ export function DashboardView({
                           ) : part.quantityAvailable <= 1 ? (
                             <span className="text-[#ef4048]">Critical</span>
                           ) : (
-                            <span className="text-[#2368a0]">Low Stock</span>
+                            <span className="text-[#232527]">Low Stock</span>
                           )}
                         </td>
                       </tr>
@@ -306,7 +306,7 @@ export function DashboardView({
                         <p className="text-[13.5px] text-[#8c8c8c] mt-0.5 truncate">{sm.reason}</p>
                         <p className="text-[12.5px] font-mono text-[#8c8c8c] mt-0.5">{formatDateTimeLocal(sm.createdAt)}</p>
                       </div>
-                      <span className={`font-mono tabular-nums text-[13.5px] font-semibold shrink-0 ${sm.quantityDelta >= 0 ? 'text-[#0d416b]' : 'text-[#ef4048]'}`}>
+                      <span className={`font-mono tabular-nums text-[13.5px] font-semibold shrink-0 ${sm.quantityDelta >= 0 ? 'text-[#232527]' : 'text-[#ef4048]'}`}>
                         {sm.quantityDelta >= 0 ? `+${sm.quantityDelta}` : sm.quantityDelta}
                       </span>
                     </div>
@@ -333,7 +333,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('workshop')}
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#2368a0] rounded-md hover:bg-[#0d416b] transition-colors"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-md hover:bg-[#232527] transition-colors"
             >
               Open Workshop
             </button>
@@ -366,7 +366,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('workshop')}
-              className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#2368a0] hover:underline whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#232527] hover:underline whitespace-nowrap shrink-0"
             >
               Open Workshop <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -382,7 +382,7 @@ export function DashboardView({
                 const veh = sr ? getVehicle(sr.vehicleId) : undefined;
                 const usedParts = db.serviceParts.filter((sp) => sp.taskId === task.id);
                 return (
-                  <div key={task.id} className="px-6 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#00aae7]/6">
+                  <div key={task.id} className="px-6 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#232527]/6">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-[#8c8c8c]">
                         <span className={taskStatusTextClass(task.status)}>{taskStatusLabel(task.status)}</span>
@@ -399,7 +399,7 @@ export function DashboardView({
                     <button
                       type="button"
                       onClick={() => sr && onOpenServiceRecord(sr.id)}
-                      className="px-3.5 py-2 text-[13.5px] font-medium text-white bg-[#2368a0] rounded-lg hover:bg-[#0d416b] transition-colors whitespace-nowrap shrink-0"
+                      className="px-3.5 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527] transition-colors whitespace-nowrap shrink-0"
                     >
                       Open Task
                     </button>
@@ -454,7 +454,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('bookings')}
-              className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#2368a0] hover:underline whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#232527] hover:underline whitespace-nowrap shrink-0"
             >
               Manage Bookings <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -476,7 +476,7 @@ export function DashboardView({
                     </div>
                     <div className="h-1.5 bg-[#f5f6f7] rounded-full mt-1 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${cap.generalRemaining === 0 ? 'bg-[#ef4048]' : 'bg-[#2368a0]'}`}
+                        className={`h-full rounded-full ${cap.generalRemaining === 0 ? 'bg-[#ef4048]' : 'bg-[#232527]'}`}
                         style={{ width: `${Math.min(100, (cap.generalReserved / cap.generalCapacity) * 100)}%` }}
                       />
                     </div>
@@ -490,7 +490,7 @@ export function DashboardView({
                     </div>
                     <div className="h-1.5 bg-[#f5f6f7] rounded-full mt-1 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${cap.repairRemaining === 0 ? 'bg-[#ef4048]' : 'bg-[#00aae7]'}`}
+                        className={`h-full rounded-full ${cap.repairRemaining === 0 ? 'bg-[#ef4048]' : 'bg-[#232527]'}`}
                         style={{ width: `${Math.min(100, (cap.repairReserved / cap.repairCapacity) * 100)}%` }}
                       />
                     </div>
@@ -512,7 +512,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate(isManager ? 'workshop' : 'bookings')}
-              className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#2368a0] hover:underline whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#232527] hover:underline whitespace-nowrap shrink-0"
             >
               View All <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -526,7 +526,7 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={onOpenNewBooking}
-                    className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#2368a0] rounded-md hover:bg-[#0d416b] transition-colors"
+                    className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-md hover:bg-[#232527] transition-colors"
                   >
                     Create Booking
                   </button>
@@ -536,7 +536,7 @@ export function DashboardView({
                   const veh = getVehicle(sr.vehicleId);
                   const warranty = lookupWarranty(db, sr.vehicleId, sr.proposedCategoryId);
                   return (
-                    <div key={sr.id} className="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#00aae7]/6">
+                    <div key={sr.id} className="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#232527]/6">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-[#8c8c8c]">
                           <span className="font-mono text-[#232527] font-medium">{veh?.registrationNumber ?? '—'}</span>
@@ -557,7 +557,7 @@ export function DashboardView({
                           <button
                             type="button"
                             onClick={() => onOpenAssistantWithContext('SERVICE_ASSISTANCE', sr.id)}
-                            className="px-3 py-1.5 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-md hover:bg-[#00aae7]/8 transition-colors whitespace-nowrap shrink-0"
+                            className="px-3 py-1.5 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-md hover:bg-[#232527]/8 transition-colors whitespace-nowrap shrink-0"
                           >
                             AI Summary
                           </button>
@@ -565,7 +565,7 @@ export function DashboardView({
                         <button
                           type="button"
                           onClick={() => onOpenServiceRecord(sr.id)}
-                          className="px-3 py-1.5 text-[13.5px] font-medium text-white bg-[#2368a0] rounded-md hover:bg-[#0d416b] transition-colors whitespace-nowrap shrink-0"
+                          className="px-3 py-1.5 text-[13.5px] font-medium text-white bg-[#232527] rounded-md hover:bg-[#232527] transition-colors whitespace-nowrap shrink-0"
                         >
                           Review
                         </button>
@@ -595,7 +595,7 @@ export function DashboardView({
                         <button
                           type="button"
                           onClick={onOpenNewBooking}
-                          className="mt-3 px-4 py-2 text-[13.5px] font-medium text-white bg-[#2368a0] rounded-md hover:bg-[#0d416b] transition-colors"
+                          className="mt-3 px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-md hover:bg-[#232527] transition-colors"
                         >
                           Create First Booking
                         </button>
@@ -607,7 +607,7 @@ export function DashboardView({
                       const veh = getVehicle(bk.vehicleId);
                       const sr = db.serviceRecords.find((s) => s.bookingId === bk.id);
                       return (
-                        <tr key={bk.id} className="hover:bg-[#00aae7]/6">
+                        <tr key={bk.id} className="hover:bg-[#232527]/6">
                           <td className="py-3 px-4 sm:px-6 font-mono text-[13.5px] text-[#232527] font-medium whitespace-nowrap">
                             {bk.bookingNumber}
                           </td>
@@ -628,7 +628,7 @@ export function DashboardView({
                               <button
                                 type="button"
                                 onClick={() => onOpenCheckIn(bk.id)}
-                                className="text-[13.5px] font-medium text-[#2368a0] hover:underline"
+                                className="text-[13.5px] font-medium text-[#232527] hover:underline"
                               >
                                 Check In
                               </button>
@@ -678,7 +678,7 @@ export function DashboardView({
                       <span className="font-medium text-[#232527] truncate block">{tech.name}</span>
                       <span className="text-[12.5px] text-[#8c8c8c]">{tech.bayNumber} · {tech.roleGroup === 'GENERAL' ? 'General' : 'Repair'}</span>
                     </div>
-                    <span className={`font-mono tabular-nums font-medium shrink-0 ${count > 0 ? 'text-[#2368a0]' : 'text-[#8c8c8c]'}`}>
+                    <span className={`font-mono tabular-nums font-medium shrink-0 ${count > 0 ? 'text-[#232527]' : 'text-[#8c8c8c]'}`}>
                       {count} active
                     </span>
                   </div>
@@ -690,7 +690,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('inventory')}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-[#f5f6f7] hover:bg-[#00aae7]/8 rounded-lg transition-colors whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-[#f5f6f7] hover:bg-[#232527]/8 rounded-lg transition-colors whitespace-nowrap"
             >
               <Package className="w-3.5 h-3.5" />
               Parts ({lowStockParts.length} low)
@@ -698,7 +698,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('workshop')}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-[#f5f6f7] hover:bg-[#00aae7]/8 rounded-lg transition-colors whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-[#f5f6f7] hover:bg-[#232527]/8 rounded-lg transition-colors whitespace-nowrap"
             >
               <Wrench className="w-3.5 h-3.5" />
               Workshop
@@ -725,7 +725,7 @@ function KpiCard({
     accent === 'red'
       ? 'text-[#ef4048]'
       : accent === 'amber'
-        ? 'text-[#2368a0]'
+        ? 'text-[#232527]'
         : 'text-[#232527]';
 
   return (

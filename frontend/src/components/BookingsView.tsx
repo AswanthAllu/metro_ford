@@ -176,12 +176,12 @@ export function BookingsView({
               type="button"
               onClick={() => setDateFilter(isSelected ? 'ALL' : date)}
               className={`text-left bg-white rounded-xl p-4 border transition-colors ${
-                isSelected ? 'border-[#0d416b] ring-1 ring-[#0d416b]' : 'border-[#b7b2b3]/60 hover:border-slate-300'
+                isSelected ? 'border-[#232527] ring-1 ring-[#232527]' : 'border-[#b7b2b3]/60 hover:border-slate-300'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13.5px] font-medium text-[#232527]">{formatShortDate(date)}</span>
-                {isSelected && <span className="text-[12.5px] font-medium text-[#0d416b]">Filtered</span>}
+                {isSelected && <span className="text-[12.5px] font-medium text-[#232527]">Filtered</span>}
               </div>
               <div className="mt-3 space-y-2 text-sm text-[#232527]/80">
                 <p>General: {cap ? `${cap.general_service_available} / ${cap.general_service_limit} available` : 'Unavailable'}</p>
@@ -207,7 +207,7 @@ export function BookingsView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => onSetNewBookingOpen(true)} className="rounded-md bg-[#0d416b] px-3 py-2 text-sm font-medium text-white hover:bg-[#232527]">New Booking</button>
+            <button type="button" onClick={() => onSetNewBookingOpen(true)} className="rounded-md bg-[#232527] px-3 py-2 text-sm font-medium text-white hover:bg-[#232527]">New Booking</button>
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
@@ -268,7 +268,7 @@ export function BookingsView({
                         <button
                           type="button"
                           onClick={() => onSetNewBookingOpen(true)}
-                          className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-md hover:bg-[#232527] transition-colors"
+                          className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-md hover:bg-[#232527] transition-colors"
                         >
                           Create Booking
                         </button>
@@ -286,7 +286,7 @@ export function BookingsView({
                   const sr = db.serviceRecords.find((s) => s.bookingId === bk.id);
                   const allowed = ALLOWED_BOOKING_TRANSITIONS[bk.status];
                   return (
-                    <tr key={bk.id} className="hover:bg-[#00aae7]/6">
+                    <tr key={bk.id} className="hover:bg-[#232527]/6">
                       <td className="py-3 px-6 font-mono text-[13.5px] font-medium text-[#232527] whitespace-nowrap">
                         {bk.bookingNumber}
                       </td>
@@ -323,7 +323,7 @@ export function BookingsView({
                             <button
                               type="button"
                               onClick={() => onOpenCheckIn(bk.id)}
-                              className="text-[13.5px] font-medium text-[#0d416b] hover:underline"
+                              className="text-[13.5px] font-medium text-[#232527] hover:underline"
                             >
                               Check In
                             </button>
@@ -345,7 +345,7 @@ export function BookingsView({
                             <button
                               type="button"
                               onClick={() => setReceptionServiceRecordId(sr.id)}
-                              className="text-[13.5px] font-medium text-[#0d416b] hover:underline"
+                              className="text-[13.5px] font-medium text-[#232527] hover:underline"
                             >
                               Service Progress
                             </button>
@@ -411,7 +411,7 @@ export function BookingsView({
                     setFormError(null);
                     setSuggestedDate(undefined);
                   }}
-                  className="text-[13.5px] font-medium text-[#0d416b] underline"
+                  className="text-[13.5px] font-medium text-[#232527] underline"
                 >
                   Use suggested start date: {suggestedDate}
                 </button>
@@ -538,14 +538,14 @@ export function BookingsView({
             <button
               type="button"
               onClick={() => onSetNewBookingOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8 transition-colors"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#232527]/8 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527] transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527] transition-colors"
             >
               <CalendarPlus className="w-3.5 h-3.5" />
               {submitting ? 'Saving...' : 'Confirm Booking'}
@@ -610,7 +610,7 @@ export function BookingsView({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#232527] rounded-lg hover:bg-[#232527]"
             >
               Confirm Reschedule
             </button>
@@ -649,7 +649,7 @@ export function BookingsView({
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-[#8c8c8c]">Service Stage</dt>
-                <dd className="font-medium text-[#0d416b]">{sr.status.replace('_', ' ')}</dd>
+                <dd className="font-medium text-[#232527]">{sr.status.replace('_', ' ')}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-[#8c8c8c]">Repair Plan</dt>
@@ -672,7 +672,7 @@ export function BookingsView({
               {sr.workSummary && (
                 <div>
                   <dt className="text-[#8c8c8c] mb-1">Completed Work Summary</dt>
-                  <dd className="text-[#0d416b]">{sr.workSummary}</dd>
+                  <dd className="text-[#232527]">{sr.workSummary}</dd>
                 </div>
               )}
               {role !== 'CUSTOMER' && sr.initialNotes && (

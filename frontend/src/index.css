@@ -5,15 +5,15 @@
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --color-brand-charcoal: #232527;
-  --color-brand-cyan: #00aae7;
-  --color-brand-action: #2368a0;
-  --color-brand-action-hover: #0d416b;
-  --color-brand-ink: #0d416b;
-  --color-brand-navy: #0d416b;
+  --color-brand-cyan: #232527;
+  --color-brand-action: #232527;
+  --color-brand-action-hover: #232527;
+  --color-brand-ink: #232527;
+  --color-brand-navy: #232527;
   --color-brand-red: #ef4048;
   --color-brand-dark-grey: #8c8c8c;
   --color-brand-light-grey: #b7b2b3;
-  --color-brand-tint: #00aae714;
+  --color-brand-tint: #23252714;
 }
 
 @layer base {
@@ -145,7 +145,7 @@
       180deg,
       rgba(243, 245, 247, 0.72) 0%,
       rgba(243, 245, 247, 0.58) 50%,
-      rgba(230, 246, 252, 0.74) 100%
+      rgba(235, 237, 239, 0.74) 100%
     ),
     url('/src/assets/images/auth-bg.jpg');
   background-size: cover;
@@ -179,11 +179,11 @@
 }
 
 .mfs-portal main :is(section, aside, div, form)[class~="rounded-xl"][class~="bg-white"][class~="border"] {
-  box-shadow: 0 2px 8px rgb(13 65 107 / 4%);
+  box-shadow: 0 2px 8px rgb(35 37 39 / 4%);
 }
 
 .mfs-portal main thead {
-  color: #0d416b;
+  color: #232527;
 }
 
 .mfs-portal main th {
@@ -191,9 +191,13 @@
 }
 
 .mfs-portal main :is(input, select, textarea):focus-visible {
-  border-color: #0d416b;
-  outline: 2px solid rgb(0 170 231 / 30%);
+  border-color: #232527;
+  outline: 2px solid rgb(35 37 39 / 30%);
   outline-offset: 1px;
+}
+
+.mfs-portal :is(button, a, select, input, textarea):focus-visible {
+  outline-color: #232527;
 }
 
 /* Subtle scrollbar styling for dense data grids */
