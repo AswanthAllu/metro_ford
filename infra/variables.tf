@@ -80,3 +80,9 @@ variable "enable_cloud_run" {
   default     = false
   description = "Set true via TF_VAR_enable_cloud_run after the first build pushes backend and frontend images to Artifact Registry."
 }
+
+variable "ci_service_account_email" {
+  type        = string
+  default     = ""
+  description = "CI/CD service account email granted roles/iam.serviceAccountUser on metro-ford-backend (set via TF_VAR_ci_service_account_email)."
+}

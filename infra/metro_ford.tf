@@ -15,6 +15,13 @@ resource "google_project_iam_member" "metro_ford_backend_sql_client" {
   member  = "serviceAccount:${google_service_account.metro_ford_backend.email}"
 }
 
+resource "google_service_account_iam_member" "ci_sa_act_as_metro_ford_backend" {
+  count              = var.ci_service_account_email != "" ? 1 : 0
+  service_account_id = google_service_account.metro_ford_backend.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${var.ci_service_account_email}"
+}
+
 resource "google_artifact_registry_repository" "metro_ford" {
   location      = var.region
   repository_id = var.artifact_repo_name
@@ -33,6 +40,7 @@ resource "google_cloud_run_v2_service" "metro_ford_backend" {
     google_secret_manager_secret_version.metro_ford_jwt_secret,
     google_secret_manager_secret_iam_member.metro_ford_database_url_accessor,
     google_secret_manager_secret_iam_member.metro_ford_jwt_secret_accessor,
+    google_service_account_iam_member.ci_sa_act_as_metro_ford_backend,
   ]
 
   template {
@@ -114,6 +122,10 @@ resource "google_cloud_run_v2_service" "metro_ford_frontend" {
   name                = var.frontend_service_name
   location            = var.region
   deletion_protection = false
+
+  depends_on = [
+    google_service_account_iam_member.ci_sa_act_as_metro_ford_backend,
+  ]
 
   template {
     service_account = google_service_account.metro_ford_backend.email
