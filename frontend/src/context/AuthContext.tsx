@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshMe();
   }, [refreshMe]);
 
-  const login = useCallback(async (identifier: string, password: string, _rememberMe = false, _accountType?: 'CUSTOMER' | 'STAFF') => {
+  const login = useCallback(async (identifier: string, password: string, _rememberMe = false, accountType?: 'CUSTOMER' | 'STAFF') => {
     try {
       const cleanEmail = identifier.trim().toLowerCase();
       const res = await fetch(`${API_BASE}/api/auth/login`, {
@@ -91,6 +91,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const verified = await me.json();
       if (!verified?.data?.user) {
         return { ok: false, error: 'Unexpected response from authentication server.' };
+      }
+      if (accountType && verified.data.user.accountType !== accountType) {
+        await fetch(`${API_BASE}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+        return {
+          ok: false,
+          error: `This account is a ${verified.data.user.accountType} account. Please switch to the ${verified.data.user.accountType} tab.`,
+        };
       }
       window.history.replaceState(null, '', '/');
       window.dispatchEvent(new PopStateEvent('popstate'));

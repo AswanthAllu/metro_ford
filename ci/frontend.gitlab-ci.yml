@@ -1,0 +1,50 @@
+# GitLab CI jobs for Metro Ford React + Vite frontend (isolated image name: metro-ford-frontend).
+
+frontend:test-and-build:
+  stage: test
+  image: node:22-alpine
+  script:
+    - cd frontend
+    - npm ci --legacy-peer-deps
+    - npm run lint
+    - npm run build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - frontend/**/*
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - frontend/**/*
+
+frontend:build-and-push:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  needs:
+    - job: gcp:ar-auth
+      artifacts: true
+  variables:
+    ARTIFACT_REGISTRY_REGION: "us-central1"
+    ARTIFACT_REPO_NAME: "metro-ford-service"
+    IMAGE_TAG: "v1"
+  script:
+    - |
+      set -e
+      mkdir -p /kaniko/.docker
+      cp "${CI_PROJECT_DIR}/.ar_docker_config.json" /kaniko/.docker/config.json
+      FRONTEND_IMAGE="${ARTIFACT_REGISTRY_REGION}-docker.pkg.dev/${TF_VAR_project_id}/${ARTIFACT_REPO_NAME}/metro-ford-frontend:${IMAGE_TAG}"
+      echo "Building and pushing ${FRONTEND_IMAGE} with Kaniko..."
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}/frontend" \
+        --dockerfile "${CI_PROJECT_DIR}/frontend/Dockerfile" \
+        --destination "${FRONTEND_IMAGE}" \
+        --cache=true
+  after_script:
+    - rm -f "${CI_PROJECT_DIR}/.ar_docker_config.json" /kaniko/.docker/config.json
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - frontend/**/*
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
+      when: manual

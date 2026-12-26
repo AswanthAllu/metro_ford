@@ -1,0 +1,55 @@
+# Combined application pipeline for Metro Ford Service (backend + frontend).
+# Uses Kaniko inside GitLab Runner to build Docker images and push directly to
+# Google Artifact Registry — NO Docker-in-Docker (dind) and NO Cloud Build API required.
+
+gcp:ar-auth:
+  stage: test
+  image: google/cloud-sdk:slim
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: $WIF_AUDIENCE
+  variables:
+    ARTIFACT_REGISTRY_REGION: "us-central1"
+  before_script:
+    - |
+      set -e
+      echo "${GITLAB_OIDC_TOKEN}" > "${CI_PROJECT_DIR}/.gcp_oidc_token"
+      cat > "${CI_PROJECT_DIR}/gcp-federation-config.json" <<EOF
+      {
+        "universe_domain": "googleapis.com",
+        "type": "external_account",
+        "audience": "//iam.googleapis.com/${WIF_PROVIDER}",
+        "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+        "token_url": "https://sts.googleapis.com/v1/token",
+        "credential_source": {
+          "file": "${CI_PROJECT_DIR}/.gcp_oidc_token"
+        },
+        "service_account_impersonation_url": "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${PLATFORM_CI_SA}:generateAccessToken"
+      }
+      EOF
+      gcloud auth login --cred-file="${CI_PROJECT_DIR}/gcp-federation-config.json" --quiet
+      gcloud config set project "${TF_VAR_project_id}"
+      gcloud config set billing/quota_project "${TF_VAR_project_id}"
+  script:
+    - |
+      set -e
+      REGISTRY="${ARTIFACT_REGISTRY_REGION}-docker.pkg.dev"
+      AR_TOKEN="$(gcloud auth print-access-token)"
+      AUTH_B64="$(printf 'oauth2accesstoken:%s' "${AR_TOKEN}" | base64 | tr -d '\n')"
+      cat > "${CI_PROJECT_DIR}/.ar_docker_config.json" <<EOF
+      {"auths":{"https://${REGISTRY}":{"auth":"${AUTH_B64}"}}}
+      EOF
+      echo "Prepared short-lived Artifact Registry credentials for ${REGISTRY}."
+  artifacts:
+    paths:
+      - .ar_docker_config.json
+    expire_in: 10 mins
+    access: developer
+  after_script:
+    - rm -f "${CI_PROJECT_DIR}/.gcp_oidc_token" "${CI_PROJECT_DIR}/gcp-federation-config.json"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
+
+include:
+  - local: 'ci/backend.gitlab-ci.yml'
+  - local: 'ci/frontend.gitlab-ci.yml'

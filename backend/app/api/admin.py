@@ -17,7 +17,7 @@ from app.core.permissions import (
     get_current_actor,
     get_permissions_for_role,
 )
-from app.core.security import hash_password
+from app.core.security import decrypt_rsa_oaep, hash_password
 from app.db.models import AuditLog, SystemSetting, User, UserInvitation
 from app.db.session import get_session
 from app.services.auth import validate_password_strength
@@ -278,7 +278,13 @@ def admin_create_user(
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
     full_name = str(payload.get("fullName") or "").strip()
-    email = str(payload.get("email") or "").strip().lower()
+    raw_email = payload.get("email")
+    if payload.get("encrypted_email"):
+        try:
+            raw_email = decrypt_rsa_oaep(str(payload["encrypted_email"]))
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Invalid encrypted_email payload.") from exc
+    email = str(raw_email or "").strip().lower()
     username = str(payload.get("username") or (email.split("@")[0] if email else "")).strip().lower()
     if not full_name or not email or not username:
         raise HTTPException(status_code=400, detail="fullName, email, and username are required.")
@@ -314,7 +320,13 @@ def admin_create_user(
         session.commit()
         return {"data": {"invitationToken": raw_token, "email": email, "role": db_role}}
 
-    init_pwd = str(payload.get("initialPassword") or payload.get("password") or "").strip()
+    raw_pwd = payload.get("initialPassword") or payload.get("password")
+    if payload.get("encrypted_password"):
+        try:
+            raw_pwd = decrypt_rsa_oaep(str(payload["encrypted_password"]))
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Invalid encrypted_password payload.") from exc
+    init_pwd = str(raw_pwd or "").strip()
     if not init_pwd:
         init_pwd = "Ford@2026!"
     validate_password_strength(init_pwd)

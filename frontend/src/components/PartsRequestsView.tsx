@@ -18,6 +18,8 @@ export function PartsRequestsView({ db, role }: { db: DealerDatabase; role: User
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,15 +47,25 @@ export function PartsRequestsView({ db, role }: { db: DealerDatabase; role: User
     else await load();
     setBusy(false);
   };
-  const review = async (id: string, decision: 'APPROVE' | 'REJECT') => {
+  const review = async (id: string, decision: 'APPROVE' | 'REJECT', reason?: string) => {
     if (busy) return;
+    if (decision === 'REJECT' && !reason?.trim()) {
+      setError('A rejection reason is required.');
+      return;
+    }
     setBusy(true);
     setError(null);
     const result = await apiRequest(`/api/inventory/parts-requests/${id}/review`, {
-      method: 'POST', body: JSON.stringify({ decision }),
+      method: 'POST',
+      body: JSON.stringify(decision === 'REJECT' ? { decision, reason: reason?.trim() } : { decision }),
     });
-    if (!result.ok) setError(result.error ?? 'Unable to review request.');
-    else await load();
+    if (!result.ok) {
+      setError(result.error ?? 'Unable to review request.');
+    } else {
+      setRejectingId(null);
+      setRejectReason('');
+      await load();
+    }
     setBusy(false);
   };
 
@@ -76,10 +88,48 @@ export function PartsRequestsView({ db, role }: { db: DealerDatabase; role: User
           <ul className="mt-3 divide-y divide-slate-100">{requests.map((request) =>
             <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
               <span>{request.part_number} - {request.part_name} × {request.quantity} · {request.status}</span>
-              {role === 'INVENTORY_MANAGER' && request.status === 'PENDING' && <span className="flex gap-2">
-                <button type="button" disabled={busy} onClick={() => void review(request.id, 'APPROVE')} className="rounded bg-emerald-700 px-3 py-1 text-white disabled:opacity-50">Approve</button>
-                <button type="button" disabled={busy} onClick={() => void review(request.id, 'REJECT')} className="rounded border border-red-300 px-3 py-1 text-red-700 disabled:opacity-50">Reject</button>
-              </span>}
+              {role === 'INVENTORY_MANAGER' && request.status === 'PENDING' && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" disabled={busy} onClick={() => void review(request.id, 'APPROVE')} className="rounded bg-emerald-700 px-3 py-1 text-white disabled:opacity-50">Approve</button>
+                  {rejectingId === request.id ? (
+                    <>
+                      <input
+                        type="text"
+                        value={rejectReason}
+                        onChange={(e) => setRejectReason(e.target.value)}
+                        placeholder="Rejection reason..."
+                        className="rounded border border-slate-300 px-2.5 py-1 text-sm"
+                        aria-label="Rejection reason"
+                      />
+                      <button
+                        type="button"
+                        disabled={busy || !rejectReason.trim()}
+                        onClick={() => void review(request.id, 'REJECT', rejectReason)}
+                        className="rounded bg-red-700 px-3 py-1 text-white disabled:opacity-50"
+                      >
+                        Confirm Reject
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => { setRejectingId(null); setRejectReason(''); setError(null); }}
+                        className="rounded border border-slate-300 px-2.5 py-1 text-slate-700"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => { setRejectingId(request.id); setRejectReason(''); setError(null); }}
+                      className="rounded border border-red-300 px-3 py-1 text-red-700 disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
+                  )}
+                </div>
+              )}
             </li>)}</ul>}
     </section>
   </div>;

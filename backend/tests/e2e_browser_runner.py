@@ -132,12 +132,26 @@ def run_e2e() -> None:
 
             page.goto("http://localhost:5173", wait_until="networkidle")
 
+            # 0. Wrong account-type tab selection must be rejected cleanly
+            page.get_by_role("tab", name="CUSTOMER").click()
+            page.locator("form input[type='text']").fill("manager@metroford.com")
+            page.locator("form input[type='password']").fill("Ford@2026!")
+            page.get_by_role("button", name="Sign In").click()
+            page.get_by_text("This account is a STAFF account").wait_for(timeout=10000)
+
+            page.get_by_role("tab", name="STAFF").click()
+            page.locator("form input[type='text']").fill("aarav.sharma@example.com")
+            page.locator("form input[type='password']").fill("Ford@2026!")
+            page.get_by_role("button", name="Sign In").click()
+            page.get_by_text("This account is a CUSTOMER account").wait_for(timeout=10000)
+            results.append("WRONG ACCOUNT-TYPE LOGIN REJECTION: PASSED")
+
             # 1. Customer: login, dashboard, create booking, reload persistence
             _login(page, "CUSTOMER", "aarav.sharma@example.com")
             page.get_by_text("Customer Portal").first.wait_for()
             page.get_by_role("button", name="My Bookings").first.click()
             page.get_by_role("button", name="New Booking").click()
-            target_day = (date.today() + timedelta(days=2)).isoformat()
+            target_day = (date.today() + timedelta(days=3)).isoformat()
             page.locator("form select").nth(3).select_option(target_day)
             concern = f"E2E GS oil & brake check {target_day}"
             page.locator("textarea").fill(concern)
@@ -200,7 +214,7 @@ def run_e2e() -> None:
                 page.get_by_role("button", name="Approve Repair Plan").click()
                 page.wait_for_timeout(800)
             if page.get_by_role("button", name="Convert to Service Plus Repair").count() > 0:
-                conv_date = (date.today() + timedelta(days=2)).isoformat()
+                conv_date = (date.today() + timedelta(days=3)).isoformat()
                 date_input = page.locator("input[type='date']").first
                 if date_input.count() > 0:
                     date_input.fill(conv_date)

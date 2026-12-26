@@ -1,0 +1,53 @@
+# GitLab CI jobs for Metro Ford FastAPI backend (isolated image name: metro-ford-backend).
+
+backend:test:
+  stage: test
+  image: python:3.12-slim
+  variables:
+    ALLOW_SQLITE_FALLBACK: "true"
+    DATABASE_URL: "sqlite:///./ci_test.db"
+    JWT_SECRET_KEY: "ci-test-secret-key-not-for-production-32-chars"
+  script:
+    - cd backend
+    - pip install --no-cache-dir -r requirements.txt
+    - pytest -q tests/test_inventory_portal.py tests/test_service_desk_portal.py tests/test_customer_portal.py tests/test_service_manager_portal.py tests/test_admin_portal.py tests/test_mvp_unification.py
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - backend/**/*
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - backend/**/*
+
+backend:build-and-push:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  needs:
+    - job: gcp:ar-auth
+      artifacts: true
+  variables:
+    ARTIFACT_REGISTRY_REGION: "us-central1"
+    ARTIFACT_REPO_NAME: "metro-ford-service"
+    IMAGE_TAG: "v1"
+  script:
+    - |
+      set -e
+      mkdir -p /kaniko/.docker
+      cp "${CI_PROJECT_DIR}/.ar_docker_config.json" /kaniko/.docker/config.json
+      BACKEND_IMAGE="${ARTIFACT_REGISTRY_REGION}-docker.pkg.dev/${TF_VAR_project_id}/${ARTIFACT_REPO_NAME}/metro-ford-backend:${IMAGE_TAG}"
+      echo "Building and pushing ${BACKEND_IMAGE} with Kaniko..."
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}/backend" \
+        --dockerfile "${CI_PROJECT_DIR}/backend/Dockerfile" \
+        --destination "${BACKEND_IMAGE}" \
+        --cache=true
+  after_script:
+    - rm -f "${CI_PROJECT_DIR}/.ar_docker_config.json" /kaniko/.docker/config.json
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - backend/**/*
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
+      when: manual
