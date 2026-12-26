@@ -204,52 +204,52 @@ export function InventoryView({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <p className="text-[12.5px] font-medium text-slate-500">Total Parts</p>
-          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#1b2430]">
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#0d416b] rounded-xl px-4 py-3.5 shadow-xs">
+          <p className="text-[12px] font-medium text-[#8c8c8c]">Total Parts</p>
+          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#232527]">
             {dashMetrics?.totalParts ?? db.parts.length}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <p className="text-[12.5px] font-medium text-slate-500">Available Stock</p>
-          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-emerald-700">
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#00aae7] rounded-xl px-4 py-3.5 shadow-xs">
+          <p className="text-[12px] font-medium text-[#8c8c8c]">Available Stock</p>
+          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#0d416b]">
             {dashMetrics?.availableStock ?? db.parts.reduce((a, p) => a + p.quantityAvailable, 0)}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <p className="text-[12.5px] font-medium text-slate-500">Reserved Stock</p>
-          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#007FB2]">
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#0d416b] rounded-xl px-4 py-3.5 shadow-xs">
+          <p className="text-[12px] font-medium text-[#8c8c8c]">Reserved Stock</p>
+          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#0d416b]">
             {dashMetrics?.reservedStock ?? 0}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <p className="text-[12.5px] font-medium text-slate-500">Low-Stock Parts</p>
-          <p className={`mt-1 font-display text-[24px] font-semibold tabular-nums ${(dashMetrics?.lowStockParts ?? lowStockCount) > 0 ? 'text-amber-700' : 'text-[#1b2430]'}`}>
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#00aae7] rounded-xl px-4 py-3.5 shadow-xs">
+          <p className="text-[12px] font-medium text-[#8c8c8c]">Low-Stock Parts</p>
+          <p className={`mt-1 font-display text-[24px] font-semibold tabular-nums ${(dashMetrics?.lowStockParts ?? lowStockCount) > 0 ? 'text-[#0d416b]' : 'text-[#232527]'}`}>
             {dashMetrics?.lowStockParts ?? lowStockCount}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <p className="text-[12.5px] font-medium text-slate-500">Out of Stock</p>
-          <p className={`mt-1 font-display text-[24px] font-semibold tabular-nums ${(dashMetrics?.outOfStockParts ?? 0) > 0 ? 'text-red-700' : 'text-[#1b2430]'}`}>
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#ef4048] rounded-xl px-4 py-3.5 shadow-xs">
+          <p className="text-[12px] font-medium text-[#8c8c8c]">Out of Stock</p>
+          <p className={`mt-1 font-display text-[24px] font-semibold tabular-nums ${(dashMetrics?.outOfStockParts ?? 0) > 0 ? 'text-[#ef4048]' : 'text-[#232527]'}`}>
             {dashMetrics?.outOfStockParts ?? db.parts.filter((p) => p.quantityAvailable === 0).length}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <p className="text-[12.5px] font-medium text-slate-500">Pending Requests</p>
-          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#0D416B]">
+        <div className="bg-white border border-[#b7b2b3]/60 border-t-2 border-t-[#0d416b] rounded-xl px-4 py-3.5 shadow-xs">
+          <p className="text-[12px] font-medium text-[#8c8c8c]">Pending Requests</p>
+          <p className="mt-1 font-display text-[24px] font-semibold tabular-nums text-[#0d416b]">
             {dashMetrics?.pendingRequests ?? partsRequests.filter((r) => r.status === 'PENDING').length}
           </p>
         </div>
       </div>
 
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+      <section className="bg-white border border-[#b7b2b3]/60 rounded-xl overflow-hidden shadow-xs">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#b7b2b3]/60 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex max-w-full items-center gap-1 overflow-x-auto p-1 bg-[#f5f6f7] border border-[#b7b2b3]/45 rounded-lg">
             <button
               type="button"
               onClick={() => setTab('CATALOGUE')}
-              className={`px-3 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap ${
-                tab === 'CATALOGUE' ? 'bg-white text-[#1b2430] shadow-sm' : 'text-slate-600 hover:text-[#1b2430]'
+              className={`px-3 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                tab === 'CATALOGUE' ? 'bg-[#0d416b] text-white shadow-xs' : 'text-[#232527]/80 hover:text-[#232527]'
               }`}
             >
               Parts Catalogue
@@ -257,8 +257,8 @@ export function InventoryView({
             <button
               type="button"
               onClick={() => setTab('REQUESTS')}
-              className={`px-3 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap ${
-                tab === 'REQUESTS' ? 'bg-white text-[#1b2430] shadow-sm' : 'text-slate-600 hover:text-[#1b2430]'
+              className={`px-3 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                tab === 'REQUESTS' ? 'bg-[#0d416b] text-white shadow-xs' : 'text-[#232527]/80 hover:text-[#232527]'
               }`}
             >
               Parts Requests ({partsRequests.filter((r) => r.status === 'PENDING').length})
@@ -266,8 +266,8 @@ export function InventoryView({
             <button
               type="button"
               onClick={() => setTab('MOVEMENTS')}
-              className={`px-3 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap ${
-                tab === 'MOVEMENTS' ? 'bg-white text-[#1b2430] shadow-sm' : 'text-slate-600 hover:text-[#1b2430]'
+              className={`px-3 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                tab === 'MOVEMENTS' ? 'bg-[#0d416b] text-white shadow-xs' : 'text-[#232527]/80 hover:text-[#232527]'
               }`}
             >
               Stock Movement History
@@ -277,19 +277,19 @@ export function InventoryView({
           {tab === 'CATALOGUE' && (
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:flex-none min-w-[180px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#8c8c8c] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search part # or name..."
-                  className="w-full pl-9 pr-3 py-2 text-[13.5px] bg-slate-50 border border-slate-200 rounded-lg focus:bg-white"
+                  className="w-full pl-9 pr-3 py-2 text-[13.5px] bg-[#f5f6f7] border border-[#b7b2b3]/60 rounded-lg focus:bg-white"
                 />
               </div>
               <select
                 value={modelFilter}
                 onChange={(e) => setModelFilter(e.target.value)}
-                className="px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg text-slate-700"
+                className="px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg text-[#232527]/80"
               >
                 <option value="ALL">All Ford Models</option>
                 {db.vehicleModels.map((m) => (
@@ -303,8 +303,8 @@ export function InventoryView({
                 onClick={() => setLowStockOnly((v) => !v)}
                 className={`px-3 py-2 text-[13.5px] font-medium rounded-lg border transition-colors whitespace-nowrap ${
                   lowStockOnly
-                    ? 'bg-amber-50 border-amber-300 text-amber-800'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'bg-[#00aae7]/10 border-[#00aae7]/40 text-[#0d416b]'
+                    : 'bg-white border-[#b7b2b3]/60 text-[#232527]/80 hover:bg-[#00aae7]/8'
                 }`}
               >
                 Low Stock Only ({lowStockCount})
@@ -315,7 +315,7 @@ export function InventoryView({
                   setAddPartError(null);
                   setAddPartOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-[#0077a8] bg-[#e6f6fc] hover:bg-[#d2eef9] rounded-md transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-[13.5px] font-medium text-[#0d416b] bg-[#00aae7]/10 hover:bg-[#d2eef9] rounded-md transition-colors whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Part
@@ -327,7 +327,7 @@ export function InventoryView({
         {tab === 'CATALOGUE' ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-[13.5px] text-slate-500 border-b border-slate-200 bg-slate-50/70">
+              <thead className="text-[13.5px] text-[#8c8c8c] border-b border-[#b7b2b3]/60 bg-[#f5f6f7]/70">
                 <tr>
                   <th className="py-2.5 px-4 sm:px-6 font-medium">Part #</th>
                   <th className="py-2.5 px-4 font-medium">Name & Compatibility</th>
@@ -338,17 +338,17 @@ export function InventoryView({
                   <th className="py-2.5 px-4 sm:px-6 font-medium text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#b7b2b3]/30">
                 {filteredParts.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 px-6 text-center text-sm text-slate-500">
+                    <td colSpan={7} className="py-12 px-6 text-center text-sm text-[#8c8c8c]">
                       {db.parts.length === 0 ? (
                         <div className="space-y-2.5">
                           <p>No parts added to the catalogue yet.</p>
                           <button
                             type="button"
                             onClick={() => setAddPartOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-md hover:bg-[#006891] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-md hover:bg-[#232527] transition-colors"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             Add First Part
@@ -366,38 +366,38 @@ export function InventoryView({
                       .join(', ');
                     const state =
                       part.quantityAvailable === 0
-                        ? { label: 'Out of Stock', cls: 'text-red-700 font-medium' }
+                        ? { label: 'Out of Stock', cls: 'text-[#ef4048] font-medium' }
                         : part.quantityAvailable <= part.reorderThreshold
-                          ? { label: 'Low Stock', cls: 'text-amber-700 font-medium' }
-                          : { label: 'Available', cls: 'text-emerald-700 font-medium' };
+                          ? { label: 'Low Stock', cls: 'text-[#0d416b] font-medium' }
+                          : { label: 'Available', cls: 'text-[#0d416b] font-medium' };
 
                     return (
-                      <tr key={part.id} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4 sm:px-6 font-mono text-[13.5px] font-medium text-[#1b2430] whitespace-nowrap">
+                      <tr key={part.id} className="hover:bg-[#00aae7]/6">
+                        <td className="py-3 px-4 sm:px-6 font-mono text-[13.5px] font-medium text-[#232527] whitespace-nowrap">
                           {part.partNumber}
                         </td>
                         <td className="py-3 px-4">
-                          <div className="text-[13.5px] font-medium text-[#1b2430]">{part.name}</div>
-                          <div className="text-[12.5px] text-slate-500 mt-0.5">
+                          <div className="text-[13.5px] font-medium text-[#232527]">{part.name}</div>
+                          <div className="text-[12.5px] text-[#8c8c8c] mt-0.5">
                             Fits: {compatLabels || 'No models mapped'}
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-[13.5px] text-right text-slate-700 whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono tabular-nums text-[13.5px] text-right text-[#232527]/80 whitespace-nowrap">
                           {formatCurrency(part.unitPrice)}
                         </td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-[13.5px] text-right font-semibold text-[#1b2430]">
+                        <td className="py-3 px-4 font-mono tabular-nums text-[13.5px] text-right font-semibold text-[#232527]">
                           {part.quantityAvailable}
-                          <div className="text-[11px] font-normal text-slate-500">
+                          <div className="text-[11px] font-normal text-[#8c8c8c]">
                             Res {part.reservedQty ?? 0} · Used {part.consumedQty ?? 0}
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-[13.5px] text-right text-slate-500">
+                        <td className="py-3 px-4 font-mono tabular-nums text-[13.5px] text-right text-[#8c8c8c]">
                           {part.reorderThreshold}
                         </td>
                         <td className="py-3 px-4 text-[13.5px] whitespace-nowrap">
                           <span className={state.cls}>{state.label}</span>
                           {part.isActive === false && (
-                            <span className="ml-1.5 text-[11px] text-slate-400">(Inactive)</span>
+                            <span className="ml-1.5 text-[11px] text-[#8c8c8c]">(Inactive)</span>
                           )}
                         </td>
                         <td className="py-3 px-4 sm:px-6 text-right whitespace-nowrap space-x-3">
@@ -413,7 +413,7 @@ export function InventoryView({
                                 setEditActive(part.isActive !== false);
                                 setEditError(null);
                               }}
-                              className="text-[13.5px] font-medium text-slate-700 hover:underline"
+                              className="text-[13.5px] font-medium text-[#232527]/80 hover:underline"
                             >
                               Edit
                             </button>
@@ -421,7 +421,7 @@ export function InventoryView({
                           <button
                             type="button"
                             onClick={() => handleOpenAdjustForPart(part.id)}
-                            className="text-[13.5px] font-medium text-[#0077a8] hover:underline"
+                            className="text-[13.5px] font-medium text-[#0d416b] hover:underline"
                           >
                             Adjust Stock
                           </button>
@@ -436,7 +436,7 @@ export function InventoryView({
         ) : tab === 'REQUESTS' ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-[13.5px] text-slate-500 border-b border-slate-200 bg-slate-50/70">
+              <thead className="text-[13.5px] text-[#8c8c8c] border-b border-[#b7b2b3]/60 bg-[#f5f6f7]/70">
                 <tr>
                   <th className="py-2.5 px-4 sm:px-6 font-medium">Requested</th>
                   <th className="py-2.5 px-4 font-medium">Technician & Vehicle</th>
@@ -446,31 +446,31 @@ export function InventoryView({
                   <th className="py-2.5 px-4 sm:px-6 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#b7b2b3]/30">
                 {loadingRequests ? (
                   <tr>
-                    <td colSpan={6} className="py-10 px-6 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="py-10 px-6 text-center text-sm text-[#8c8c8c]">
                       Loading parts requests…
                     </td>
                   </tr>
                 ) : partsRequests.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-10 px-6 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="py-10 px-6 text-center text-sm text-[#8c8c8c]">
                       No technician parts requests submitted yet.
                     </td>
                   </tr>
                 ) : (
                   partsRequests.map((req) => (
-                    <tr key={req.id} className="hover:bg-slate-50/60">
-                      <td className="py-3 px-4 sm:px-6 font-mono text-xs text-slate-500 whitespace-nowrap">
+                    <tr key={req.id} className="hover:bg-[#00aae7]/6">
+                      <td className="py-3 px-4 sm:px-6 font-mono text-xs text-[#8c8c8c] whitespace-nowrap">
                         {formatDateTimeLocal(req.created_at)}
                       </td>
                       <td className="py-3 px-4 text-xs">
-                        <div className="font-medium text-slate-800">{req.technician_name ?? 'Technician'}</div>
-                        <div className="text-slate-500 font-mono">{req.vehicle_reg ?? '—'}</div>
+                        <div className="font-medium text-[#232527]">{req.technician_name ?? 'Technician'}</div>
+                        <div className="text-[#8c8c8c] font-mono">{req.vehicle_reg ?? '—'}</div>
                       </td>
                       <td className="py-3 px-4 text-sm">
-                        <span className="font-mono font-medium text-[#1b2430]">{req.part_number}</span> · {req.part_name}
+                        <span className="font-mono font-medium text-[#232527]">{req.part_number}</span> · {req.part_name}
                       </td>
                       <td className="py-3 px-4 font-mono text-sm text-right whitespace-nowrap">
                         {req.quantity} / {req.available_qty ?? '—'}
@@ -496,7 +496,7 @@ export function InventoryView({
                                   }
                                 });
                               }}
-                              className="px-2.5 py-1 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded"
+                              className="px-2.5 py-1 text-xs font-medium text-white bg-[#0d416b] hover:bg-[#232527] rounded"
                             >
                               Approve
                             </button>
@@ -505,7 +505,7 @@ export function InventoryView({
                               value={rejectDraft[req.id] ?? ''}
                               onChange={(e) => setRejectDraft((p) => ({ ...p, [req.id]: e.target.value }))}
                               placeholder="Rejection reason..."
-                              className="px-2 py-1 text-xs border border-slate-200 rounded w-32"
+                              className="px-2 py-1 text-xs border border-[#b7b2b3]/60 rounded w-32"
                             />
                             <button
                               type="button"
@@ -529,7 +529,7 @@ export function InventoryView({
                             </button>
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400">—</span>
+                          <span className="text-xs text-[#8c8c8c]">—</span>
                         )}
                       </td>
                     </tr>
@@ -541,7 +541,7 @@ export function InventoryView({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-[13.5px] text-slate-500 border-b border-slate-200 bg-slate-50/70">
+              <thead className="text-[13.5px] text-[#8c8c8c] border-b border-[#b7b2b3]/60 bg-[#f5f6f7]/70">
                 <tr>
                   <th className="py-2.5 px-4 sm:px-6 font-medium">Timestamp</th>
                   <th className="py-2.5 px-4 font-medium">Part</th>
@@ -551,10 +551,10 @@ export function InventoryView({
                   <th className="py-2.5 px-4 sm:px-6 font-medium text-right">Balance</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#b7b2b3]/30">
                 {db.stockMovements.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 px-6 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="py-12 px-6 text-center text-sm text-[#8c8c8c]">
                       No stock movements recorded yet.
                     </td>
                   </tr>
@@ -562,28 +562,28 @@ export function InventoryView({
                   db.stockMovements.map((sm) => {
                     const pt = db.parts.find((p) => p.id === sm.partId);
                     return (
-                      <tr key={sm.id} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4 sm:px-6 font-mono text-[13.5px] text-slate-500 whitespace-nowrap">
+                      <tr key={sm.id} className="hover:bg-[#00aae7]/6">
+                        <td className="py-3 px-4 sm:px-6 font-mono text-[13.5px] text-[#8c8c8c] whitespace-nowrap">
                           {formatDateTimeLocal(sm.createdAt)}
                         </td>
                         <td className="py-3 px-4 text-[13.5px]">
-                          <span className="font-mono font-medium text-[#1b2430]">{pt?.partNumber ?? sm.partId}</span>
-                          <span className="text-slate-500 ml-1.5">{pt?.name}</span>
+                          <span className="font-mono font-medium text-[#232527]">{pt?.partNumber ?? sm.partId}</span>
+                          <span className="text-[#8c8c8c] ml-1.5">{pt?.name}</span>
                         </td>
-                        <td className="py-3 px-4 text-[13.5px] text-slate-600 whitespace-nowrap">
+                        <td className="py-3 px-4 text-[13.5px] text-[#232527]/80 whitespace-nowrap">
                           {sm.movementType === 'SERVICE_DEDUCTION'
                             ? 'Service Deduction'
                             : sm.movementType === 'RECEIPT'
                               ? 'Receipt'
                               : 'Adjustment'}
                         </td>
-                        <td className="py-3 px-4 text-[13.5px] text-slate-600">
-                          {sm.reason} · <span className="text-slate-400">{sm.actorRole}</span>
+                        <td className="py-3 px-4 text-[13.5px] text-[#232527]/80">
+                          {sm.reason} · <span className="text-[#8c8c8c]">{sm.actorRole}</span>
                         </td>
-                        <td className={`py-3 px-4 font-mono tabular-nums text-[13.5px] text-right font-semibold whitespace-nowrap ${sm.quantityDelta >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+                        <td className={`py-3 px-4 font-mono tabular-nums text-[13.5px] text-right font-semibold whitespace-nowrap ${sm.quantityDelta >= 0 ? 'text-[#0d416b]' : 'text-[#ef4048]'}`}>
                           {sm.quantityDelta >= 0 ? `+${sm.quantityDelta}` : sm.quantityDelta}
                         </td>
-                        <td className="py-3 px-4 sm:px-6 font-mono tabular-nums text-[13.5px] text-right text-[#1b2430] whitespace-nowrap">
+                        <td className="py-3 px-4 sm:px-6 font-mono tabular-nums text-[13.5px] text-right text-[#232527] whitespace-nowrap">
                           {sm.balanceAfter}
                         </td>
                       </tr>
@@ -608,26 +608,26 @@ export function InventoryView({
       >
         <form onSubmit={handleAddPartSubmit} className="space-y-4">
           {addPartError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">{addPartError}</div>
+            <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">{addPartError}</div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Part Number</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Part Number</span>
               <input
                 type="text"
                 value={partNumber}
                 onChange={(e) => setPartNumber(e.target.value)}
                 placeholder="e.g., PART-1001"
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono uppercase"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono uppercase"
                 required
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Category</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Category</span>
               <select
                 value={partCategory}
                 onChange={(e) => setPartCategory(e.target.value as RepairCategoryId | 'general_service')}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               >
                 <option value="general_service">General Service</option>
                 {db.repairCategories.map((c) => (
@@ -639,62 +639,62 @@ export function InventoryView({
             </label>
           </div>
           <label className="block space-y-1">
-            <span className="text-[13.5px] font-medium text-slate-700">Part Name</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80">Part Name</span>
             <input
               type="text"
               value={partName}
               onChange={(e) => setPartName(e.target.value)}
               placeholder="e.g., Oil Filter"
-              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               required
             />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Opening Stock</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Opening Stock</span>
               <input
                 type="number"
                 min={0}
                 value={initialQty}
                 onChange={(e) => setInitialQty(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Reorder At</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Reorder At</span>
               <input
                 type="number"
                 min={0}
                 value={reorderThreshold}
                 onChange={(e) => setReorderThreshold(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Unit Price ($)</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Unit Price ($)</span>
               <input
                 type="number"
                 min={0}
                 step="0.01"
                 value={unitPrice}
                 onChange={(e) => setUnitPrice(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
               />
             </label>
           </div>
           <div className="space-y-1.5">
-            <span className="text-[13.5px] font-medium text-slate-700 block">Compatible Ford Models</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80 block">Compatible Ford Models</span>
             <div className="flex flex-wrap gap-2">
               {db.vehicleModels.map((m) => (
                 <label
                   key={m.id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[13.5px] bg-slate-50 border border-slate-200 rounded-md cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[13.5px] bg-[#f5f6f7] border border-[#b7b2b3]/60 rounded-md cursor-pointer"
                 >
                   <input
                     type="checkbox"
                     checked={compatIds.includes(m.id)}
                     onChange={() => toggleCompat(m.id)}
-                    className="rounded border-slate-300 text-[#007fb2]"
+                    className="rounded border-slate-300 text-[#0d416b]"
                   />
                   <span>{m.name.replace('Ford ', '')}</span>
                 </label>
@@ -705,14 +705,14 @@ export function InventoryView({
             <button
               type="button"
               onClick={() => setAddPartOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-md hover:bg-[#00aae7]/8"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingPart}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-md hover:bg-[#006891]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-md hover:bg-[#232527]"
             >
               <Plus className="w-3.5 h-3.5" />
               Save Part
@@ -733,14 +733,14 @@ export function InventoryView({
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">{formError}</div>
+            <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">{formError}</div>
           )}
           <label className="block space-y-1">
-            <span className="text-[13.5px] font-medium text-slate-700">Part</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80">Part</span>
             <select
               value={effectivePartId}
               onChange={(e) => setSelectedPartId(e.target.value)}
-              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
             >
               {db.parts.length === 0 ? (
                 <option value="">No parts in catalogue yet</option>
@@ -755,35 +755,35 @@ export function InventoryView({
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Movement Type</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Movement Type</span>
               <select
                 value={movementType}
                 onChange={(e) => setMovementType(e.target.value as 'RECEIPT' | 'ADJUSTMENT')}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               >
                 <option value="RECEIPT">Stock Receipt (+)</option>
                 <option value="ADJUSTMENT">Manual Adjustment (+/-)</option>
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Quantity Change</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Quantity Change</span>
               <input
                 type="number"
                 value={qtyDelta}
                 onChange={(e) => setQtyDelta(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
                 required
               />
             </label>
           </div>
           <label className="block space-y-1">
-            <span className="text-[13.5px] font-medium text-slate-700">Reason / Purchase Order</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80">Reason / Purchase Order</span>
             <input
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g., PO replenishment shipment"
-              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               required
             />
           </label>
@@ -791,14 +791,14 @@ export function InventoryView({
             <button
               type="button"
               onClick={() => onSetStockModalOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingStock || !effectivePartId}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527] disabled:opacity-50"
             >
               <PackagePlus className="w-3.5 h-3.5" />
               Save Stock Update
@@ -840,50 +840,50 @@ export function InventoryView({
           className="space-y-4"
         >
           {editError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">{editError}</div>
+            <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">{editError}</div>
           )}
           <label className="block space-y-1">
-            <span className="text-[13.5px] font-medium text-slate-700">Part Name</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80">Part Name</span>
             <input
               type="text"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               required
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[13.5px] font-medium text-slate-700">Description</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80">Description</span>
             <input
               type="text"
               value={editDesc}
               onChange={(e) => setEditDesc(e.target.value)}
-              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
             />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Unit Price (INR)</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Unit Price (INR)</span>
               <input
                 type="number"
                 min={0}
                 value={editPrice}
                 onChange={(e) => setEditPrice(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Reorder Threshold</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Reorder Threshold</span>
               <input
                 type="number"
                 min={0}
                 value={editThreshold}
                 onChange={(e) => setEditThreshold(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
               />
             </label>
           </div>
-          <label className="flex items-center gap-2 text-[13.5px] text-slate-700">
+          <label className="flex items-center gap-2 text-[13.5px] text-[#232527]/80">
             <input
               type="checkbox"
               checked={editActive}
@@ -895,13 +895,13 @@ export function InventoryView({
             <button
               type="button"
               onClick={() => setEditPartId(null)}
-              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
             >
               Save Part
             </button>

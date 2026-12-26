@@ -242,8 +242,8 @@ export function WorkshopView({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left Queue */}
-      <section className="lg:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col max-h-[320px] lg:max-h-[calc(100vh-196px)]">
-        <div className="p-3 border-b border-slate-200 flex items-center gap-1 bg-slate-50/70">
+      <section className="lg:col-span-4 bg-white border border-[#b7b2b3]/60 rounded-xl overflow-hidden flex flex-col max-h-[320px] lg:max-h-[calc(100vh-196px)]">
+        <div className="p-3 border-b border-[#b7b2b3]/60 flex items-center gap-1 bg-[#f5f6f7]/70">
           {(
             [
               ['ACTIVE', 'Active'],
@@ -256,7 +256,7 @@ export function WorkshopView({
               type="button"
               onClick={() => setStatusFilter(key)}
               className={`flex-1 px-2.5 py-1.5 text-[13.5px] font-medium rounded-md transition-colors whitespace-nowrap ${
-                statusFilter === key ? 'bg-white text-[#1b2430] shadow-sm' : 'text-slate-600 hover:text-[#1b2430]'
+                statusFilter === key ? 'bg-white text-[#232527] shadow-sm' : 'text-[#232527]/80 hover:text-[#232527]'
               }`}
             >
               {label}
@@ -264,12 +264,12 @@ export function WorkshopView({
           ))}
         </div>
 
-        <div className="px-3 py-2 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-500">Check-In Date</span>
+        <div className="px-3 py-2 border-b border-[#b7b2b3]/60 bg-white flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[#8c8c8c]">Check-In Date</span>
           <select
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-md"
+            className="px-2.5 py-1 text-xs font-medium text-[#232527]/80 bg-[#f5f6f7] border border-[#b7b2b3]/60 rounded-md"
           >
             <option value="ALL">All Dates ({db.serviceRecords.length})</option>
             {uniqueCheckInDates.map((d) => (
@@ -280,22 +280,22 @@ export function WorkshopView({
           </select>
         </div>
 
-        <div className="overflow-y-auto divide-y divide-slate-200">
+        <div className="overflow-y-auto divide-y divide-[#b7b2b3]/50">
           {records.length === 0 ? (
-            <div className="p-6 text-center text-[13.5px] text-slate-500">No service records in this queue.</div>
+            <div className="p-6 text-center text-[13.5px] text-[#8c8c8c]">No service records in this queue.</div>
           ) : (
             <>
               <div>
-                <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <div className="px-4 py-2 bg-[#f5f6f7] border-b border-[#b7b2b3]/30 flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wide text-[#0d416b]">
                     Repair Check-Ins
                   </span>
-                  <span className="text-xs font-mono font-semibold text-[#0077a8]">{repairRecords.length}</span>
+                  <span className="text-xs font-mono font-semibold text-[#0d416b]">{repairRecords.length}</span>
                 </div>
                 {repairRecords.length === 0 ? (
-                  <div className="px-4 py-3 text-xs text-slate-400">No repair check-ins</div>
+                  <div className="px-4 py-3 text-xs text-[#8c8c8c]">No repair check-ins</div>
                 ) : (
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-[#b7b2b3]/30">
                     {repairRecords.map((sr) => {
                       const veh = db.vehicles.find((v) => v.id === sr.vehicleId);
                       const bk = db.bookings.find((b) => b.id === sr.bookingId);
@@ -306,11 +306,11 @@ export function WorkshopView({
                           type="button"
                           onClick={() => onSelectServiceRecord(sr.id)}
                           className={`w-full text-left px-4 py-3.5 transition-colors ${
-                            isSelected ? 'bg-[#e6f6fc]' : 'hover:bg-slate-50'
+                            isSelected ? 'bg-[#00aae7]/10' : 'hover:bg-[#00aae7]/8'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 text-[13.5px]">
-                            <span className={`font-mono font-medium ${isSelected ? 'text-[#0077a8]' : 'text-[#1b2430]'}`}>
+                            <span className={`font-mono font-medium ${isSelected ? 'text-[#0d416b]' : 'text-[#232527]'}`}>
                               {bk?.bookingNumber ?? sr.id} · {veh?.registrationNumber}
                             </span>
                             <span className={repairPlanTextClass(sr.repairPlanStatus)}>
@@ -319,8 +319,8 @@ export function WorkshopView({
                                 : repairPlanLabel(sr.repairPlanStatus)}
                             </span>
                           </div>
-                          <p className="text-[13.5px] font-medium text-slate-800 mt-1 line-clamp-1">{sr.reportedConcern}</p>
-                          <p className="text-[12.5px] text-slate-500 mt-0.5">
+                          <p className="text-[13.5px] font-medium text-[#232527] mt-1 line-clamp-1">{sr.reportedConcern}</p>
+                          <p className="text-[12.5px] text-[#8c8c8c] mt-0.5">
                             {formatDateTimeLocal(sr.checkInAt)}
                             {sr.isServicePlus ? ' · Service Plus' : ''}
                           </p>
@@ -332,16 +332,16 @@ export function WorkshopView({
               </div>
 
               <div>
-                <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                <div className="px-4 py-2 bg-[#f5f6f7] border-b border-[#b7b2b3]/30 flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[#232527]/80">
                     General Service Check-Ins
                   </span>
-                  <span className="text-xs font-mono font-semibold text-slate-600">{generalRecords.length}</span>
+                  <span className="text-xs font-mono font-semibold text-[#232527]/80">{generalRecords.length}</span>
                 </div>
                 {generalRecords.length === 0 ? (
-                  <div className="px-4 py-3 text-xs text-slate-400">No general service check-ins</div>
+                  <div className="px-4 py-3 text-xs text-[#8c8c8c]">No general service check-ins</div>
                 ) : (
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-[#b7b2b3]/30">
                     {generalRecords.map((sr) => {
                       const veh = db.vehicles.find((v) => v.id === sr.vehicleId);
                       const bk = db.bookings.find((b) => b.id === sr.bookingId);
@@ -352,11 +352,11 @@ export function WorkshopView({
                           type="button"
                           onClick={() => onSelectServiceRecord(sr.id)}
                           className={`w-full text-left px-4 py-3.5 transition-colors ${
-                            isSelected ? 'bg-[#e6f6fc]' : 'hover:bg-slate-50'
+                            isSelected ? 'bg-[#00aae7]/10' : 'hover:bg-[#00aae7]/8'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 text-[13.5px]">
-                            <span className={`font-mono font-medium ${isSelected ? 'text-[#0077a8]' : 'text-[#1b2430]'}`}>
+                            <span className={`font-mono font-medium ${isSelected ? 'text-[#0d416b]' : 'text-[#232527]'}`}>
                               {bk?.bookingNumber ?? sr.id} · {veh?.registrationNumber}
                             </span>
                             <span className={repairPlanTextClass(sr.repairPlanStatus)}>
@@ -365,8 +365,8 @@ export function WorkshopView({
                                 : repairPlanLabel(sr.repairPlanStatus)}
                             </span>
                           </div>
-                          <p className="text-[13.5px] font-medium text-slate-800 mt-1 line-clamp-1">{sr.reportedConcern}</p>
-                          <p className="text-[12.5px] text-slate-500 mt-0.5">
+                          <p className="text-[13.5px] font-medium text-[#232527] mt-1 line-clamp-1">{sr.reportedConcern}</p>
+                          <p className="text-[12.5px] text-[#8c8c8c] mt-0.5">
                             {formatDateTimeLocal(sr.checkInAt)}
                             {sr.isServicePlus ? ' · Service Plus' : ''}
                           </p>
@@ -384,33 +384,33 @@ export function WorkshopView({
       {/* Right Workspace Detail */}
       <section className="lg:col-span-8 space-y-5">
         {!activeSr ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-10 text-center space-y-2">
-            <h2 className="text-base font-semibold text-[#1b2430]">No Active Service Records</h2>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-8 sm:p-10 text-center space-y-2">
+            <h2 className="text-base font-semibold text-[#232527]">No Active Service Records</h2>
+            <p className="text-sm text-[#8c8c8c] max-w-md mx-auto">
               Check in a confirmed booking from the Bookings tab to record inspections, review repair plans, assign technicians, and log parts usage.
             </p>
           </div>
         ) : (
           <>
             {/* Service Header Card */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6">
+            <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-slate-500">
-                    <span className="font-mono font-medium text-[#1b2430]">
+                  <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-[#8c8c8c]">
+                    <span className="font-mono font-medium text-[#232527]">
                       {activeBooking?.bookingNumber}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-[#232527]">
                       {activeVehicle?.year} {activeModel?.name} ({activeVehicle?.registrationNumber})
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{activeCustomer?.fullName}</span>
                   </div>
-                  <h2 className="text-lg font-semibold text-[#1b2430] mt-1.5">
+                  <h2 className="text-lg font-semibold text-[#232527] mt-1.5">
                     {activeSr.reportedConcern}
                   </h2>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[13.5px] text-slate-500">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[13.5px] text-[#8c8c8c]">
                     <span>Checked in {formatDateTimeLocal(activeSr.checkInAt)}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono tabular-nums">{activeSr.odometerKm.toLocaleString()} km</span>
@@ -421,7 +421,7 @@ export function WorkshopView({
                     {activeSr.isServicePlus && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-amber-700 font-medium">Service Plus Repair</span>
+                        <span className="text-[#0d416b] font-medium">Service Plus Repair</span>
                       </>
                     )}
                   </div>
@@ -429,14 +429,14 @@ export function WorkshopView({
                 {role === 'SERVICE_MANAGER' && <button
                   type="button"
                   onClick={() => onOpenAssistantWithContext('SERVICE_ASSISTANCE', activeSr.id)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-[#0077a8] bg-[#e6f6fc] hover:bg-[#d2eef9] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-[#0d416b] bg-[#00aae7]/10 hover:bg-[#d2eef9] rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   Analyze with AI
                 </button>}
               </div>
               {activeSr.initialNotes && (
-                <p className="mt-3 pt-3 border-t border-slate-100 text-[13.5px] text-slate-600">
+                <p className="mt-3 pt-3 border-t border-[#b7b2b3]/30 text-[13.5px] text-[#232527]/80">
                   Intake note: {activeSr.initialNotes}
                 </p>
               )}
@@ -448,8 +448,8 @@ export function WorkshopView({
                     );
                 if (reservedForOrder.length === 0) return null;
                 return (
-                  <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-[13px] text-slate-700">
+                  <div className="mt-3 pt-3 border-t border-[#b7b2b3]/30 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[13px] text-[#232527]/80">
                       <span className="font-medium text-[#0d416b]">Reserved Parts:</span>{' '}
                       {reservedForOrder
                         .map((r) => {
@@ -467,7 +467,7 @@ export function WorkshopView({
                             setReleasedOrderIds((prev) => ({ ...prev, [activeSr.id]: true }));
                           }
                         }}
-                        className="px-2.5 py-1 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100"
+                        className="px-2.5 py-1 text-xs font-medium text-[#0d416b] bg-[#00aae7]/10 border border-[#00aae7]/40 rounded-md hover:bg-[#00aae7]/10"
                       >
                         Release Unused Parts
                       </button>
@@ -478,28 +478,28 @@ export function WorkshopView({
             </div>
 
             {/* Step 1: Vehicle Inspection (F08) */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">01. Vehicle Inspection</h3>
+                <h3 className="font-display text-[15.5px] font-semibold text-[#232527] tracking-[-0.01em]">01. Vehicle Inspection</h3>
                 {activeSr.inspection && (
-                  <span className="text-[13.5px] text-slate-500">
+                  <span className="text-[13.5px] text-[#8c8c8c]">
                     Recorded by {activeSr.inspection.recordedBy} · {formatDateTimeLocal(activeSr.inspection.recordedAt)}
                   </span>
                 )}
               </div>
 
               {inspError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">{inspError}</div>
+                <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">{inspError}</div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block space-y-1">
-                  <span className="text-[13.5px] font-medium text-slate-700">Repair Category</span>
+                  <span className="text-[13.5px] font-medium text-[#232527]/80">Repair Category</span>
                   <select
                     value={inspCategory}
                     onChange={(e) => setInspCategory(e.target.value as RepairCategoryId)}
                     disabled={activeSr.status === 'COMPLETED' || activeSr.isServicePlus}
-                    className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg disabled:bg-slate-50"
+                    className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg disabled:bg-[#f5f6f7]"
                   >
                     {db.repairCategories.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -510,12 +510,12 @@ export function WorkshopView({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-[13.5px] font-medium text-slate-700">Estimated Duration</span>
+                  <span className="text-[13.5px] font-medium text-[#232527]/80">Estimated Duration</span>
                   <select
                     value={inspDays}
                     onChange={(e) => setInspDays(Number(e.target.value))}
                     disabled={activeSr.status === 'COMPLETED' || activeSr.isServicePlus}
-                    className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg disabled:bg-slate-50"
+                    className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg disabled:bg-[#f5f6f7]"
                   >
                     <option value={1}>1 service day</option>
                     <option value={2}>2 consecutive days</option>
@@ -525,54 +525,54 @@ export function WorkshopView({
               </div>
 
               <label className="block space-y-1">
-                <span className="text-[13.5px] font-medium text-slate-700">Issue Description</span>
+                <span className="text-[13.5px] font-medium text-[#232527]/80">Issue Description</span>
                 <input
                   type="text"
                   value={issueDesc}
                   onChange={(e) => setIssueDesc(e.target.value)}
                   disabled={activeSr.status === 'COMPLETED' || activeSr.isServicePlus}
                   placeholder="Describe verified defect or fault finding..."
-                  className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg disabled:bg-slate-50"
+                  className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg disabled:bg-[#f5f6f7]"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-[13.5px] font-medium text-slate-700">Inspection Notes</span>
+                <span className="text-[13.5px] font-medium text-[#232527]/80">Inspection Notes</span>
                 <textarea
                   rows={2}
                   value={inspNotes}
                   onChange={(e) => setInspNotes(e.target.value)}
                   disabled={activeSr.status === 'COMPLETED' || activeSr.isServicePlus}
                   placeholder="Measurements, error codes, visual wear notes..."
-                  className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg disabled:bg-slate-50"
+                  className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg disabled:bg-[#f5f6f7]"
                 />
               </label>
 
               <div className="space-y-2">
-                <span className="text-[13.5px] font-medium text-slate-700 block">
+                <span className="text-[13.5px] font-medium text-[#232527]/80 block">
                   Recommended Compatible Parts ({activeModel?.name ?? 'Selected Model'})
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto border border-slate-200 rounded-lg p-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto border border-[#b7b2b3]/60 rounded-lg p-2.5">
                   {compatibleParts.map((part) => {
                     const checked = inspPartIds.includes(part.id);
                     const low = part.quantityAvailable <= part.reorderThreshold;
                     return (
                       <label
                         key={part.id}
-                        className="flex items-start gap-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer text-[13.5px]"
+                        className="flex items-start gap-2 p-1.5 rounded hover:bg-[#00aae7]/8 cursor-pointer text-[13.5px]"
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           disabled={activeSr.status === 'COMPLETED' || activeSr.isServicePlus}
                           onChange={() => handleToggleInspPart(part.id)}
-                          className="mt-0.5 rounded border-slate-300 text-[#0077a8]"
+                          className="mt-0.5 rounded border-slate-300 text-[#0d416b]"
                         />
                         <span className="min-w-0">
-                          <span className="font-medium text-[#1b2430] block truncate">
+                          <span className="font-medium text-[#232527] block truncate">
                             {part.partNumber} · {part.name}
                           </span>
-                          <span className={`text-[12.5px] font-mono tabular-nums ${low ? 'text-amber-700' : 'text-slate-500'}`}>
+                          <span className={`text-[12.5px] font-mono tabular-nums ${low ? 'text-[#0d416b]' : 'text-[#8c8c8c]'}`}>
                             {part.quantityAvailable} in stock{low ? ' (Low Stock)' : ''}
                           </span>
                         </span>
@@ -603,7 +603,7 @@ export function WorkshopView({
                         if (inspDays === 2 || inspDays === 3) setProposalDays(inspDays);
                       }
                     }}
-                    className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891] transition-colors"
+                    className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527] transition-colors"
                   >
                     Save Inspection & Submit for Approval
                   </button>
@@ -613,30 +613,30 @@ export function WorkshopView({
 
             {/* Step 2: Service Manager Approval & Warranty Check (F10, F13) */}
             {role === 'SERVICE_MANAGER' && (activeSr.inspection || activeSr.repairPlanStatus !== 'NOT_REQUIRED') && (
-              <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+              <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">02. Repair Approval & Warranty Check</h3>
+                  <h3 className="font-display text-[15.5px] font-semibold text-[#232527] tracking-[-0.01em]">02. Repair Approval & Warranty Check</h3>
                   <span className={`text-[13.5px] ${repairPlanTextClass(activeSr.repairPlanStatus)}`}>
                     {repairPlanLabel(activeSr.repairPlanStatus)}
                   </span>
                 </div>
 
                 {warranty && (
-                  <div className="py-3 border-y border-slate-100 text-[13.5px] flex flex-wrap items-start justify-between gap-2">
+                  <div className="py-3 border-y border-[#b7b2b3]/30 text-[13.5px] flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <span className="text-slate-500 mr-2">Warranty status:</span>
+                      <span className="text-[#8c8c8c] mr-2">Warranty status:</span>
                       <span className={warrantyStateTextClass(warranty.state)}>
                         {warrantyStateLabel(warranty.state)}
                       </span>
-                      <p className="text-slate-600 mt-1">{warranty.detail}</p>
+                      <p className="text-[#232527]/80 mt-1">{warranty.detail}</p>
                     </div>
                   </div>
                 )}
 
                 {activeSr.proposedPartIds.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[13.5px] font-medium text-slate-700">Stock Availability Check</p>
-                    <div className="divide-y divide-slate-100">
+                    <p className="text-[13.5px] font-medium text-[#232527]/80">Stock Availability Check</p>
+                    <div className="divide-y divide-[#b7b2b3]/30">
                       {activeSr.proposedPartIds.map((pid) => {
                         const part = db.parts.find((p) => p.id === pid);
                         if (!part) return null;
@@ -649,15 +649,15 @@ export function WorkshopView({
                               : 'Available';
                         const stateClass =
                           part.quantityAvailable === 0
-                            ? 'text-red-700'
+                            ? 'text-[#ef4048]'
                             : part.quantityAvailable <= part.reorderThreshold
-                              ? 'text-amber-700'
-                              : 'text-emerald-700';
+                              ? 'text-[#0d416b]'
+                              : 'text-[#0d416b]';
                         return (
                           <div key={pid} className="py-2 flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
-                            <span className="text-[#1b2430]">
+                            <span className="text-[#232527]">
                               <span className="font-mono font-medium">{part.partNumber}</span> · {part.name}
-                              {!compatible && <span className="text-red-700 ml-2">(Compatibility unverified)</span>}
+                              {!compatible && <span className="text-[#ef4048] ml-2">(Compatibility unverified)</span>}
                             </span>
                             <span className={`font-mono tabular-nums font-medium ${stateClass}`}>
                               {part.quantityAvailable} on hand · {stateLabel}
@@ -670,18 +670,18 @@ export function WorkshopView({
                 )}
 
                 {approvalError && (
-                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">{approvalError}</div>
+                  <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">{approvalError}</div>
                 )}
 
                 {activeProposal && (
-                  <div className="space-y-1 text-sm text-slate-700">
+                  <div className="space-y-1 text-sm text-[#232527]/80">
                     <p>Manager: {activeProposal.manager_status} · Customer: {activeProposal.customer_status}</p>
                     <p>Estimated repair duration: {activeProposal.estimated_days} days</p>
                   </div>
                 )}
 
                 {activeBooking?.serviceType === 'GENERAL' && activeSr.inspection && activeSr.status !== 'COMPLETED' && (
-                  <form className="space-y-3 border-t border-slate-200 pt-4" onSubmit={async (event) => {
+                  <form className="space-y-3 border-t border-[#b7b2b3]/60 pt-4" onSubmit={async (event) => {
                     event.preventDefault();
                     if (conversionBusy || !proposalDescription.trim() || proposalCost.trim() === '') return;
                     const cost = Number(proposalCost);
@@ -745,7 +745,7 @@ export function WorkshopView({
                       </div>
                     </fieldset>}
                     <button disabled={conversionBusy} type="submit"
-                      className="rounded border border-[#007fb2] px-3 py-2 text-sm text-[#007fb2] disabled:opacity-50">
+                      className="rounded border border-[#0d416b] px-3 py-2 text-sm text-[#0d416b] disabled:opacity-50">
                       Submit proposal
                     </button>
                   </form>
@@ -764,7 +764,7 @@ export function WorkshopView({
                           });
                           if (!res.ok) setApprovalError(res.error ?? 'Failed to reject plan.');
                         }}
-                        className="px-4 py-2 text-[13.5px] font-medium text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
+                        className="px-4 py-2 text-[13.5px] font-medium text-[#ef4048] bg-white border border-[#ef4048]/40 rounded-lg hover:bg-[#ef4048]/10 transition-colors"
                       >
                         Reject Plan
                       </button>
@@ -779,7 +779,7 @@ export function WorkshopView({
                           });
                           if (!res.ok) setApprovalError(res.error ?? 'Failed to approve repair plan.');
                         }}
-                        className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891] transition-colors disabled:opacity-50"
+                        className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527] transition-colors disabled:opacity-50"
                       >
                         Approve Repair Plan
                       </button>
@@ -789,7 +789,7 @@ export function WorkshopView({
 
                 {activeSr.status !== 'COMPLETED' && activeBooking?.serviceType === 'GENERAL'
                   && activeProposal?.manager_status === 'APPROVED' && activeProposal.customer_status === 'APPROVED' && (
-                  <div className="space-y-3 border-t border-slate-200 pt-4">
+                  <div className="space-y-3 border-t border-[#b7b2b3]/60 pt-4">
                     <label className="block text-sm">Repair start date
                       <input type="date" value={repairStart} disabled={conversionBusy} onChange={(event) => {
                         setRepairStart(event.target.value);
@@ -823,25 +823,25 @@ export function WorkshopView({
                           onToast?.('Booking converted to Service Plus Repair.');
                         }
                         setConversionBusy(false);
-                      }} className="rounded bg-[#007fb2] px-3 py-2 text-sm text-white disabled:opacity-50">
+                      }} className="rounded bg-[#0d416b] px-3 py-2 text-sm text-white disabled:opacity-50">
                       Convert to Service Plus Repair
                     </button>
-                    <p className="text-xs text-slate-500">Availability is rechecked when you convert.</p>
+                    <p className="text-xs text-[#8c8c8c]">Availability is rechecked when you convert.</p>
                   </div>
                 )}
               </div>
             )}
 
             {/* Step 3: Technician Assignment & Execution (F14, F15, F16) */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-              <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">03. Technician Assignment & Execution</h3>
+            <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-6 space-y-5">
+              <h3 className="font-display text-[15.5px] font-semibold text-[#232527] tracking-[-0.01em]">03. Technician Assignment & Execution</h3>
 
               {assignError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">{assignError}</div>
+                <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">{assignError}</div>
               )}
 
               {activeSr.status !== 'COMPLETED' && role === 'SERVICE_MANAGER' && (
-                <div className="space-y-3 pb-4 border-b border-slate-100">
+                <div className="space-y-3 pb-4 border-b border-[#b7b2b3]/30">
                   {activeSr.isServicePlus && activeProposal && (
                     <label className="block text-sm">Approved repair work
                       <select value={proposalItemIndex} onChange={(event) => {
@@ -854,12 +854,12 @@ export function WorkshopView({
                     </label>
                   )}
                   {suggestions.length > 0 && (
-                    <div className="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-1">
+                    <div className="rounded-lg border border-[#00aae7]/35 bg-[#00aae7]/10 p-3 space-y-1">
                       <div className="text-xs font-semibold text-[#0D416B]">
                         Smart Scheduling Suggestions (Workload & Skill Matched)
                       </div>
                       {suggestions.map((s) => (
-                        <div key={s.taskId} className="text-xs text-slate-700">
+                        <div key={s.taskId} className="text-xs text-[#232527]/80">
                           <span className="font-mono font-medium">{s.taskCode ?? s.taskId.slice(0, 8)}</span> →{' '}
                           <span className="font-semibold text-[#0D416B]">{s.suggestedTechnicianName}</span> ({s.reason})
                         </div>
@@ -868,13 +868,13 @@ export function WorkshopView({
                   )}
                   <div className="flex flex-wrap items-end gap-3">
                   <label className="flex-1 min-w-[220px] block space-y-1">
-                    <span className="text-[13.5px] font-medium text-slate-700">
+                    <span className="text-[13.5px] font-medium text-[#232527]/80">
                       Eligible Technician ({skillRequired.replace('_', ' ')})
                     </span>
                     <select
                       value={overrideTechId || autoRecommendedTech?.id || ''}
                       onChange={(e) => setOverrideTechId(e.target.value)}
-                      className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                      className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
                     >
                       {eligibleTechs.length === 0 ? (
                         <option value="">No eligible technicians configured</option>
@@ -902,7 +902,7 @@ export function WorkshopView({
                       });
                       if (!res.ok) setAssignError(res.error ?? 'Could not assign technician.');
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527] transition-colors whitespace-nowrap shrink-0"
                   >
                     <UserCheck className="w-3.5 h-3.5" />
                     Assign Task
@@ -912,7 +912,7 @@ export function WorkshopView({
               )}
 
               {activeChecklist.length > 0 && (
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+                <div className="rounded-lg border border-[#b7b2b3]/60 bg-[#f5f6f7]/70 p-4 space-y-2">
                   <div className="text-xs font-semibold uppercase tracking-wide text-[#0D416B]">
                     {activeBooking?.serviceType === 'REPAIR'
                       ? 'Required Repair QC Checklist'
@@ -920,10 +920,10 @@ export function WorkshopView({
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {activeChecklist.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
-                        <span className="font-medium text-slate-800">{item.label}</span>
+                      <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#b7b2b3]/60 bg-white px-3 py-2 text-xs">
+                        <span className="font-medium text-[#232527]">{item.label}</span>
                         <div className="flex items-center gap-1.5">
-                          <span className={`font-mono text-[11px] ${item.status === 'COMPLETED' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          <span className={`font-mono text-[11px] ${item.status === 'COMPLETED' ? 'text-[#0d416b]' : 'text-[#0d416b]'}`}>
                             {item.status}
                           </span>
                           {role === 'TECHNICIAN' && item.status !== 'COMPLETED' && (
@@ -938,7 +938,7 @@ export function WorkshopView({
                                   }
                                 });
                               }}
-                              className="rounded bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700 hover:bg-emerald-100"
+                              className="rounded bg-[#00aae7]/10 px-2 py-0.5 font-medium text-[#0d416b] hover:bg-[#00aae7]/10"
                             >
                               Complete
                             </button>
@@ -951,13 +951,13 @@ export function WorkshopView({
               )}
 
               {taskError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">{taskError}</div>
+                <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">{taskError}</div>
               )}
 
               {linkedTasks.length === 0 ? (
-                <p className="text-[13.5px] text-slate-500">No technician tasks assigned yet.</p>
+                <p className="text-[13.5px] text-[#8c8c8c]">No technician tasks assigned yet.</p>
               ) : (
-                <div className="divide-y divide-slate-200">
+                <div className="divide-y divide-[#b7b2b3]/50">
                   {linkedTasks.map((task) => {
                     const tech = db.technicians.find((t) => t.id === task.technicianId);
                     const usedParts = db.serviceParts.filter((sp) => sp.taskId === task.id);
@@ -968,13 +968,13 @@ export function WorkshopView({
                           <div>
                             <div className="flex items-center gap-2">
                               {task.taskCode && (
-                                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 text-[#0d416b] font-semibold">
+                                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#f5f6f7] text-[#0d416b] font-semibold">
                                   {task.taskCode}
                                 </span>
                               )}
-                              <p className="text-sm font-medium text-[#1b2430]">{task.title}</p>
+                              <p className="text-sm font-medium text-[#232527]">{task.title}</p>
                             </div>
-                            <p className="text-[13.5px] text-slate-500 mt-0.5">
+                            <p className="text-[13.5px] text-[#8c8c8c] mt-0.5">
                               {tech?.name} · {tech?.bayNumber} · {activeBooking?.bookingNumber ?? 'Direct'} · Scheduled {activeBooking?.startDate ?? 'Today'}{activeBooking && activeBooking.durationDays > 1 ? ` (${activeBooking.durationDays}d)` : ''} · Assigned {formatDateTimeLocal(task.assignedAt)}
                             </p>
                             {partsRequests.filter((pr) => pr.task_id === task.id || (!pr.task_id && pr.service_order_id === activeSr.id)).length > 0 && (
@@ -986,10 +986,10 @@ export function WorkshopView({
                                       key={pr.id}
                                       className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${
                                         pr.status === 'APPROVED'
-                                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          ? 'bg-[#00aae7]/10 text-[#0d416b] border border-[#00aae7]/35'
                                           : pr.status === 'REJECTED'
                                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                            : 'bg-[#00aae7]/10 text-[#0d416b] border border-[#00aae7]/40'
                                       }`}
                                     >
                                       {pr.part_number} ×{pr.quantity}: {pr.status}
@@ -998,7 +998,7 @@ export function WorkshopView({
                               </div>
                             )}
                             {task.rejectionReason && (
-                              <p className="text-xs text-red-700 mt-1">Rework Reason: {task.rejectionReason}</p>
+                              <p className="text-xs text-[#ef4048] mt-1">Rework Reason: {task.rejectionReason}</p>
                             )}
                           </div>
                           <span className={`text-[13.5px] ${taskStatusTextClass(task.status)}`}>
@@ -1007,7 +1007,7 @@ export function WorkshopView({
                         </div>
 
                         <label className="block space-y-1">
-                          <span className="text-[13.5px] font-medium text-slate-700">Work Notes (required before completion)</span>
+                          <span className="text-[13.5px] font-medium text-[#232527]/80">Work Notes (required before completion)</span>
                           <textarea
                             rows={2}
                             value={currentNotes}
@@ -1016,7 +1016,7 @@ export function WorkshopView({
                               setTaskNotesDraft((prev) => ({ ...prev, [task.id]: e.target.value }))
                             }
                             placeholder="Document work completed, torque checks, test drive observations..."
-                            className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg disabled:bg-slate-50"
+                            className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg disabled:bg-[#f5f6f7]"
                           />
                         </label>
 
@@ -1034,7 +1034,7 @@ export function WorkshopView({
                                   });
                                   if (!res.ok) setTaskError(res.error ?? 'Error starting task.');
                                 }}
-                                className="px-3 py-1.5 text-[13.5px] font-medium text-[#0077a8] bg-[#e6f6fc] hover:bg-[#d2eef9] rounded-lg"
+                                className="px-3 py-1.5 text-[13.5px] font-medium text-[#0d416b] bg-[#00aae7]/10 hover:bg-[#d2eef9] rounded-lg"
                               >
                                 Start Task
                               </button>
@@ -1049,7 +1049,7 @@ export function WorkshopView({
                                 });
                                 if (!res.ok) setTaskError(res.error ?? 'Error saving notes.');
                               }}
-                              className="px-3 py-1.5 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg"
+                              className="px-3 py-1.5 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 hover:bg-[#00aae7]/8 rounded-lg"
                             >
                               Save Notes
                             </button>}
@@ -1065,13 +1065,13 @@ export function WorkshopView({
                                   });
                                   if (!res.ok) setTaskError(res.error ?? 'Cannot submit task for approval.');
                                 }}
-                                className="px-3 py-1.5 text-[13.5px] font-medium text-white bg-[#007FB2] hover:bg-[#0D416B] rounded-lg"
+                                className="px-3 py-1.5 text-[13.5px] font-medium text-white bg-[#0d416b] hover:bg-[#232527] rounded-lg"
                               >
                                 Submit for Manager Approval
                               </button>
                             )}
                             {(role === 'SERVICE_MANAGER' || role === 'ADMIN') && task.status === 'PENDING_APPROVAL' && (
-                              <div className="flex flex-wrap items-center gap-2 w-full pt-2 border-t border-slate-100">
+                              <div className="flex flex-wrap items-center gap-2 w-full pt-2 border-t border-[#b7b2b3]/30">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1083,7 +1083,7 @@ export function WorkshopView({
                                       }
                                     });
                                   }}
-                                  className="px-3 py-1.5 text-[13px] font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg"
+                                  className="px-3 py-1.5 text-[13px] font-medium text-white bg-[#0d416b] hover:bg-[#232527] rounded-lg"
                                 >
                                   Approve Task
                                 </button>
@@ -1092,7 +1092,7 @@ export function WorkshopView({
                                   value={reworkDraft[task.id] ?? ''}
                                   onChange={(e) => setReworkDraft((p) => ({ ...p, [task.id]: e.target.value }))}
                                   placeholder="Rework reason..."
-                                  className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg min-w-[180px]"
+                                  className="px-2.5 py-1.5 text-xs border border-[#b7b2b3]/60 rounded-lg min-w-[180px]"
                                 />
                                 <button
                                   type="button"
@@ -1110,7 +1110,7 @@ export function WorkshopView({
                                       }
                                     });
                                   }}
-                                  className="px-3 py-1.5 text-[13px] font-medium text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-lg"
+                                  className="px-3 py-1.5 text-[13px] font-medium text-[#0d416b] bg-[#00aae7]/10 border border-[#00aae7]/40 hover:bg-[#00aae7]/10 rounded-lg"
                                 >
                                   Request Rework
                                 </button>
@@ -1120,8 +1120,8 @@ export function WorkshopView({
                         )}
 
                         {/* Parts Usage Logger (F16) */}
-                        <div className="pt-3 border-t border-slate-100 space-y-3">
-                          <p className="text-[13.5px] font-medium text-slate-700">
+                        <div className="pt-3 border-t border-[#b7b2b3]/30 space-y-3">
+                          <p className="text-[13.5px] font-medium text-[#232527]/80">
                             Parts Used · Replaced deducts stock & logs movement; Repaired does not deduct stock
                           </p>
                           {usedParts.length > 0 && (
@@ -1130,13 +1130,13 @@ export function WorkshopView({
                                 const pt = db.parts.find((p) => p.id === sp.partId);
                                 return (
                                   <div key={sp.id} className="text-[13.5px] flex flex-wrap items-center justify-between gap-2 py-1">
-                                    <span className="text-slate-800">
+                                    <span className="text-[#232527]">
                                       <span className="font-mono font-medium">{pt?.partNumber}</span> · {pt?.name} ×{sp.quantity}
                                       {!sp.compatibilityVerified && (
-                                        <span className="text-amber-700 ml-2">Compatibility unverified</span>
+                                        <span className="text-[#0d416b] ml-2">Compatibility unverified</span>
                                       )}
                                     </span>
-                                    <span className={sp.actionType === 'REPLACED' ? 'text-red-700 font-medium' : 'text-slate-600'}>
+                                    <span className={sp.actionType === 'REPLACED' ? 'text-[#ef4048] font-medium' : 'text-[#232527]/80'}>
                                       {sp.actionType === 'REPLACED' ? 'Replaced (stock deducted)' : 'Repaired (no deduction)'}
                                     </span>
                                   </div>
@@ -1148,11 +1148,11 @@ export function WorkshopView({
                           {role === 'TECHNICIAN' && task.status !== 'COMPLETED' && (
                             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                               <label className="sm:col-span-5 block space-y-1">
-                                <span className="text-[12.5px] text-slate-500">Part</span>
+                                <span className="text-[12.5px] text-[#8c8c8c]">Part</span>
                                 <select
                                   value={usagePartId}
                                   onChange={(e) => setUsagePartId(e.target.value)}
-                                  className="w-full px-2.5 py-1.5 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                                  className="w-full px-2.5 py-1.5 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
                                 >
                                   {db.parts.map((p) => {
                                     const isCompat = activeVehicle ? p.compatibleModelIds.includes(activeVehicle.modelId) : true;
@@ -1165,24 +1165,24 @@ export function WorkshopView({
                                 </select>
                               </label>
                               <label className="sm:col-span-3 block space-y-1">
-                                <span className="text-[12.5px] text-slate-500">Action</span>
+                                <span className="text-[12.5px] text-[#8c8c8c]">Action</span>
                                 <select
                                   value={usageAction}
                                   onChange={(e) => setUsageAction(e.target.value as PartActionType)}
-                                  className="w-full px-2.5 py-1.5 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                                  className="w-full px-2.5 py-1.5 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
                                 >
                                   <option value="REPLACED">Replaced (deducts stock)</option>
                                   <option value="REPAIRED">Repaired (no deduction)</option>
                                 </select>
                               </label>
                               <label className="sm:col-span-2 block space-y-1">
-                                <span className="text-[12.5px] text-slate-500">Qty</span>
+                                <span className="text-[12.5px] text-[#8c8c8c]">Qty</span>
                                 <input
                                   type="number"
                                   min={1}
                                   value={usageQty}
                                   onChange={(e) => setUsageQty(Number(e.target.value))}
-                                  className="w-full px-2.5 py-1.5 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                                  className="w-full px-2.5 py-1.5 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
                                 />
                               </label>
                               <button
@@ -1214,14 +1214,14 @@ export function WorkshopView({
             </div>
 
             {/* Step 4: Service Completion (F17) */}
-            {role === 'SERVICE_MANAGER' && <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-              <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">04. Service Completion</h3>
+            {role === 'SERVICE_MANAGER' && <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-6 space-y-3">
+              <h3 className="font-display text-[15.5px] font-semibold text-[#232527] tracking-[-0.01em]">04. Service Completion</h3>
               {completeError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">{completeError}</div>
+                <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">{completeError}</div>
               )}
               {activeSr.status === 'COMPLETED' ? (
-                <div className="text-[13.5px] text-slate-700 space-y-1">
-                  <p className="text-emerald-700 font-medium">
+                <div className="text-[13.5px] text-[#232527]/80 space-y-1">
+                  <p className="text-[#0d416b] font-medium">
                     Completed on {activeSr.completedAt ? formatDateTimeLocal(activeSr.completedAt) : '—'}
                   </p>
                   <p>{activeSr.workSummary}</p>
@@ -1233,7 +1233,7 @@ export function WorkshopView({
                     value={completionSummary}
                     onChange={(e) => setCompletionSummary(e.target.value)}
                     placeholder="Final customer-facing summary of completed work..."
-                    className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                    className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
                   />
                   <div className="flex justify-end">
                     <button
@@ -1243,7 +1243,7 @@ export function WorkshopView({
                         const res = await onCompleteService(activeSr.id, completionSummary);
                         if (!res.ok) setCompleteError(res.error ?? 'Could not complete service.');
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527] transition-colors"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Complete Service Record

@@ -70,27 +70,36 @@ export function PartsRequestsView({ db, role }: { db: DealerDatabase; role: User
   };
 
   return <div className="space-y-5">
-    {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    {role === 'TECHNICIAN' && <form onSubmit={createRequest} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-4">
-      <label className="text-sm">Assigned task<select required value={taskId} onChange={(e) => setTaskId(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2">
+    {error && <p role="alert" className="rounded-lg bg-[#ef4048]/10 p-3 text-sm text-[#ef4048]">{error}</p>}
+    {role === 'TECHNICIAN' && <form onSubmit={createRequest} className="grid gap-4 rounded-xl border border-[#b7b2b3]/40 bg-white p-6 sm:grid-cols-4">
+      <div className="sm:col-span-4">
+        <h2 className="font-display text-lg font-semibold text-[#0d416b]">Request a part</h2>
+        <p className="mt-1 text-sm text-[#232527]/65">Select an assigned task and the part you need.</p>
+      </div>
+      <label className="text-sm font-medium">Assigned task<select required value={taskId} onChange={(e) => setTaskId(e.target.value)} className="mt-2 w-full rounded-lg border border-[#b7b2b3]/70 p-2.5 font-normal">
         <option value="">Select task</option>{db.serviceTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
       </select></label>
-      <label className="text-sm">Part<select required value={partId} onChange={(e) => setPartId(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2">
+      <label className="text-sm font-medium">Part<select required value={partId} onChange={(e) => setPartId(e.target.value)} className="mt-2 w-full rounded-lg border border-[#b7b2b3]/70 p-2.5 font-normal">
         <option value="">Select part</option>{db.parts.map((part) => <option key={part.id} value={part.id}>{part.partNumber} - {part.name}</option>)}
       </select></label>
-      <label className="text-sm">Quantity<input required type="number" min={1} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>
-      <button type="submit" disabled={busy || !taskId || !partId} className="self-end rounded-md bg-[#007fb2] px-4 py-2 text-sm text-white disabled:opacity-50">Request Part</button>
+      <label className="text-sm font-medium">Quantity<input required type="number" min={1} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} className="mt-2 w-full rounded-lg border border-[#b7b2b3]/70 p-2.5 font-normal" /></label>
+      <button type="submit" disabled={busy || !taskId || !partId} className="self-end rounded-lg bg-[#0d416b] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#232527] disabled:opacity-50">Request Part</button>
     </form>}
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="text-lg font-semibold">Parts Requests</h2>
-      {loading ? <p role="status" className="mt-3 text-sm">Loading requests...</p> :
-        requests.length === 0 ? <p className="mt-3 text-sm text-slate-500">No parts requests.</p> :
-          <ul className="mt-3 divide-y divide-slate-100">{requests.map((request) =>
-            <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-              <span>{request.part_number} - {request.part_name} × {request.quantity} · {request.status}</span>
+    <section className="rounded-xl border border-[#b7b2b3]/40 bg-white p-6">
+      <h2 className="font-display text-lg font-semibold text-[#0d416b]">Parts requests</h2>
+      <p className="mt-1 text-sm text-[#232527]/65">Track requests and their current status.</p>
+      {loading ? <p role="status" className="mt-4 text-sm">Loading requests...</p> :
+        requests.length === 0 ? <p className="mt-5 rounded-lg bg-[#f5f6f7] p-5 text-sm text-[#232527]/65">No parts requests.</p> :
+          <ul className="mt-4 divide-y divide-[#b7b2b3]/30">{requests.map((request) =>
+            <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
+              <div>
+                <p className="font-semibold text-[#232527]">{request.part_name}</p>
+                <p className="mt-1 text-xs text-[#232527]/65">{request.part_number} · Quantity {request.quantity}</p>
+              </div>
+              <span className="rounded-md bg-[#00aae7]/10 px-2.5 py-1 text-xs font-semibold text-[#0d416b]">{request.status.replaceAll('_', ' ')}</span>
               {role === 'INVENTORY_MANAGER' && request.status === 'PENDING' && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" disabled={busy} onClick={() => void review(request.id, 'APPROVE')} className="rounded bg-emerald-700 px-3 py-1 text-white disabled:opacity-50">Approve</button>
+                  <button type="button" disabled={busy} onClick={() => void review(request.id, 'APPROVE')} className="rounded bg-[#0d416b] px-3 py-1 text-white disabled:opacity-50">Approve</button>
                   {rejectingId === request.id ? (
                     <>
                       <input
@@ -105,7 +114,7 @@ export function PartsRequestsView({ db, role }: { db: DealerDatabase; role: User
                         type="button"
                         disabled={busy || !rejectReason.trim()}
                         onClick={() => void review(request.id, 'REJECT', rejectReason)}
-                        className="rounded bg-red-700 px-3 py-1 text-white disabled:opacity-50"
+                        className="rounded bg-[#ef4048] px-3 py-1 text-white disabled:opacity-50"
                       >
                         Confirm Reject
                       </button>
@@ -113,7 +122,7 @@ export function PartsRequestsView({ db, role }: { db: DealerDatabase; role: User
                         type="button"
                         disabled={busy}
                         onClick={() => { setRejectingId(null); setRejectReason(''); setError(null); }}
-                        className="rounded border border-slate-300 px-2.5 py-1 text-slate-700"
+                        className="rounded border border-slate-300 px-2.5 py-1 text-[#232527]/80"
                       >
                         Cancel
                       </button>
@@ -123,7 +132,7 @@ export function PartsRequestsView({ db, role }: { db: DealerDatabase; role: User
                       type="button"
                       disabled={busy}
                       onClick={() => { setRejectingId(request.id); setRejectReason(''); setError(null); }}
-                      className="rounded border border-red-300 px-3 py-1 text-red-700 disabled:opacity-50"
+                      className="rounded border border-[#ef4048]/40 px-3 py-1 text-[#ef4048] disabled:opacity-50"
                     >
                       Reject
                     </button>

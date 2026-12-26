@@ -6,11 +6,14 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --color-brand-charcoal: #232527;
   --color-brand-cyan: #00aae7;
-  --color-brand-action: #007fb2;
-  --color-brand-action-hover: #006891;
-  --color-brand-ink: #0077a8;
+  --color-brand-action: #2368a0;
+  --color-brand-action-hover: #0d416b;
+  --color-brand-ink: #0d416b;
   --color-brand-navy: #0d416b;
-  --color-brand-tint: #e6f6fc;
+  --color-brand-red: #ef4048;
+  --color-brand-dark-grey: #8c8c8c;
+  --color-brand-light-grey: #b7b2b3;
+  --color-brand-tint: #00aae714;
 }
 
 @layer base {
@@ -25,8 +28,8 @@
     font-family: var(--font-sans);
     font-size: 0.9375rem;
     line-height: 1.55;
-    background-color: #f3f5f7;
-    color: #1b2430;
+    background-color: #f5f6f7;
+    color: #232527;
   }
 
   h1,
@@ -48,7 +51,7 @@
   input,
   textarea {
     &:focus-visible {
-      outline: 2px solid #007fb2;
+      outline: 2px solid #00aae7;
       outline-offset: 2px;
     }
   }
@@ -150,6 +153,16 @@
   background-repeat: no-repeat;
 }
 
+.mfs-login-backdrop {
+  background-color: #232527;
+  background-image:
+    linear-gradient(180deg, rgba(35, 37, 39, 0.24) 0%, rgba(35, 37, 39, 0.32) 100%),
+    url('/src/assets/images/auth-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mfs-card-enter,
   .mfs-form-switch,
@@ -165,6 +178,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+.mfs-portal main :is(section, aside, div, form)[class~="rounded-xl"][class~="bg-white"][class~="border"] {
+  box-shadow: 0 2px 8px rgb(13 65 107 / 4%);
+}
+
+.mfs-portal main thead {
+  color: #0d416b;
+}
+
+.mfs-portal main th {
+  font-weight: 600;
+}
+
+.mfs-portal main :is(input, select, textarea):focus-visible {
+  border-color: #0d416b;
+  outline: 2px solid rgb(0 170 231 / 30%);
+  outline-offset: 1px;
+}
+
 /* Subtle scrollbar styling for dense data grids */
 ::-webkit-scrollbar {
   width: 7px;
@@ -176,12 +207,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #b7b2b3;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8c8c8c;
 }
 
 @media (prefers-reduced-motion: reduce) {

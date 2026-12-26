@@ -253,13 +253,13 @@ export function AssistantView({
   if (!isBookingAssistant) {
     return (
       <div className="space-y-6">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-xl border border-[#b7b2b3]/60 bg-white p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="font-['Outfit'] text-lg font-semibold text-[#0D416B]">
                 Service Manager AI – Inspection & Repair Analysis
               </h2>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-[#232527]/80">
                 Analyzes persisted vehicle inspections against warehouse parts & pricing to prepare structured repair proposals.
               </p>
             </div>
@@ -267,7 +267,7 @@ export function AssistantView({
               <select
                 value={effectiveSrId}
                 onChange={(e) => setSelectedSrId(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#232527]"
               >
                 {activeServiceRecords.length === 0 && <option value="">No active service orders</option>}
                 {activeServiceRecords.map((sr) => {
@@ -283,7 +283,7 @@ export function AssistantView({
                 type="button"
                 disabled={!effectiveSrId || analyzing}
                 onClick={() => void handleRunRepairAnalysis()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#007FB2] px-4 py-2 text-sm font-medium text-white hover:bg-[#0D416B] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0d416b] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
               >
                 {analyzing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />}
                 Run AI Repair Analysis
@@ -293,22 +293,22 @@ export function AssistantView({
         </div>
 
         {effectiveSrId && !hasInspection && (
-          <form onSubmit={(e) => void handleSaveInspectionAndAnalyze(e)} className="rounded-xl border border-amber-200 bg-amber-50/40 p-5 shadow-xs space-y-4">
+          <form onSubmit={(e) => void handleSaveInspectionAndAnalyze(e)} className="rounded-xl border border-[#00aae7]/40 bg-[#00aae7]/10/40 p-5 shadow-xs space-y-4">
             <div>
               <h3 className="font-['Outfit'] text-base font-semibold text-[#0D416B]">
                 Record Inspection Findings (Required Before AI Analysis)
               </h3>
-              <p className="text-xs text-slate-600 mt-0.5">
+              <p className="text-xs text-[#232527]/80 mt-0.5">
                 {selectedSr?.reportedConcern ? `Reported Concern: ${selectedSr.reportedConcern}` : 'Enter technician/manager inspection findings below.'}
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-700">Primary Repair Category</span>
+                <span className="text-xs font-medium text-[#232527]/80">Primary Repair Category</span>
                 <select
                   value={inspCategory}
                   onChange={(e) => setInspCategory(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#232527]"
                 >
                   <option value="brakes">Brakes</option>
                   <option value="ac_cooling">AC & Cooling</option>
@@ -318,11 +318,11 @@ export function AssistantView({
                 </select>
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-700">Estimated Repair Days</span>
+                <span className="text-xs font-medium text-[#232527]/80">Estimated Repair Days</span>
                 <select
                   value={inspDays}
                   onChange={(e) => setInspDays(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#232527]"
                 >
                   <option value={1}>1 day</option>
                   <option value={2}>2 days</option>
@@ -331,31 +331,31 @@ export function AssistantView({
               </label>
             </div>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-700">Physical Findings *</span>
+              <span className="text-xs font-medium text-[#232527]/80">Physical Findings *</span>
               <textarea
                 rows={2}
                 required
                 value={inspFindings}
                 onChange={(e) => setInspFindings(e.target.value)}
                 placeholder="e.g., Front brake pads worn below 2mm, rotor scoring observed; AC cooling drops after 15 mins..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#232527]"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-700">Diagnostic Observations</span>
+              <span className="text-xs font-medium text-[#232527]/80">Diagnostic Observations</span>
               <textarea
                 rows={2}
                 value={inspObservations}
                 onChange={(e) => setInspObservations(e.target.value)}
                 placeholder="e.g., Pedal vibration on test drive; OBD scan pending..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#232527]"
               />
             </label>
             <div className="flex justify-end">
               <button
                 type="submit"
                 disabled={savingInsp || analyzing}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0D416B] px-4 py-2 text-sm font-medium text-white hover:bg-[#007FB2] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0D416B] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
               >
                 {(savingInsp || analyzing) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />}
                 Save Inspection & Run AI Analysis
@@ -365,19 +365,19 @@ export function AssistantView({
         )}
 
         {analysis ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="rounded-xl border border-[#b7b2b3]/60 bg-white p-6 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#b7b2b3]/30 pb-3">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 font-mono text-xs font-medium text-[#0D416B]">
-                  <Bot className="h-3.5 w-3.5 text-[#007FB2]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00aae7]/10 px-2.5 py-0.5 font-mono text-xs font-medium text-[#0D416B]">
+                  <Bot className="h-3.5 w-3.5 text-[#0d416b]" />
                   {analysis.agentName} · {analysis.mode ?? 'DEMO_MODE'}
                 </span>
-                <h3 className="mt-2 font-['Outfit'] text-base font-semibold text-slate-900">
+                <h3 className="mt-2 font-['Outfit'] text-base font-semibold text-[#232527]">
                   Structured Repair Proposal ({analysis.vehicleLabel})
                 </h3>
               </div>
               <div className="text-right font-mono text-sm">
-                <div className="text-xs text-slate-500">Estimated Total ({analysis.estimatedCost.pricingSource})</div>
+                <div className="text-xs text-[#8c8c8c]">Estimated Total ({analysis.estimatedCost.pricingSource})</div>
                 <div className="text-lg font-semibold text-[#0D416B]">
                   ₹{analysis.estimatedCost.estimatedTotal.toLocaleString('en-IN')}
                 </div>
@@ -385,17 +385,17 @@ export function AssistantView({
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-lg bg-slate-50 p-3.5">
-                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Confirmed Observations</div>
-                <ul className="mt-1.5 list-disc pl-4 text-sm text-slate-700">
+              <div className="rounded-lg bg-[#f5f6f7] p-3.5">
+                <div className="text-xs font-semibold uppercase tracking-wide text-[#8c8c8c]">Confirmed Observations</div>
+                <ul className="mt-1.5 list-disc pl-4 text-sm text-[#232527]/80">
                   {analysis.confirmedObservations.length > 0
                     ? analysis.confirmedObservations.map((o, i) => <li key={i}>{o}</li>)
                     : <li>None recorded</li>}
                 </ul>
               </div>
-              <div className="rounded-lg bg-slate-50 p-3.5">
-                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Recommended Further Checks</div>
-                <ul className="mt-1.5 list-disc pl-4 text-sm text-slate-700">
+              <div className="rounded-lg bg-[#f5f6f7] p-3.5">
+                <div className="text-xs font-semibold uppercase tracking-wide text-[#8c8c8c]">Recommended Further Checks</div>
+                <ul className="mt-1.5 list-disc pl-4 text-sm text-[#232527]/80">
                   {analysis.recommendedFurtherChecks.map((c, i) => (
                     <li key={i}>{c}</li>
                   ))}
@@ -422,7 +422,7 @@ export function AssistantView({
                 type="button"
                 disabled={submittingPlan}
                 onClick={() => void handleCreateProposalFromAnalysis()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0D416B] px-4 py-2 text-sm font-medium text-white hover:bg-[#007FB2] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0D416B] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
               >
                 {submittingPlan && <Loader2 className="h-4 w-4 animate-spin" />}
                 Submit Repair Proposal
@@ -430,26 +430,26 @@ export function AssistantView({
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-[#8c8c8c]">
             Select an active service order with a recorded inspection and click <strong>Run AI Repair Analysis</strong>.
           </div>
         )}
 
         {/* Interactive Service Manager AI Chat */}
-        <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-          <div className="border-b border-slate-100 bg-slate-50 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl border border-[#b7b2b3]/60 bg-white shadow-xs overflow-hidden">
+          <div className="border-b border-[#b7b2b3]/30 bg-[#f5f6f7] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-['Outfit'] text-sm font-semibold text-[#0D416B]">
                 Workshop Advisor AI Chat (Diagnostics, Work Distribution & Parts Reservation)
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#8c8c8c]">
                 Ask about further inspections, feed new diagnostic results, balance technicians across checked-in vehicles, or reserve/release spare parts.
               </p>
             </div>
           </div>
           <div className="max-h-80 overflow-y-auto p-4 space-y-3 bg-white">
             {smChatMessages.length === 0 ? (
-              <div className="text-xs text-slate-500 py-4 text-center">
+              <div className="text-xs text-[#8c8c8c] py-4 text-center">
                 Try: <em>&ldquo;What further checks are needed on {selectedSr ? (db.vehicles.find((v) => v.id === selectedSr.vehicleId)?.registrationNumber ?? 'this vehicle') : 'checked-in vehicles'}? Suggest repair duration, technician allocation across all checked-in vehicles, and reserve required parts.&rdquo;</em>
               </div>
             ) : (
@@ -462,7 +462,7 @@ export function AssistantView({
                     className={`max-w-[85%] rounded-xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
                       m.role === 'user'
                         ? 'bg-[#0D416B] text-white'
-                        : 'bg-slate-100 text-slate-800 border border-slate-200'
+                        : 'bg-[#f5f6f7] text-[#232527] border border-[#b7b2b3]/60'
                     }`}
                   >
                     {m.content}
@@ -471,24 +471,24 @@ export function AssistantView({
               ))
             )}
             {smChatBusy && (
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#007FB2]" />
+              <div className="flex items-center gap-2 text-xs text-[#8c8c8c]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0d416b]" />
                 Analyzing workshop schedule, technician workload & stock…
               </div>
             )}
           </div>
-          <form onSubmit={(e) => void handleSendSmChat(e)} className="border-t border-slate-200 p-3 flex gap-2 bg-slate-50">
+          <form onSubmit={(e) => void handleSendSmChat(e)} className="border-t border-[#b7b2b3]/60 p-3 flex gap-2 bg-[#f5f6f7]">
             <input
               type="text"
               value={smChatInput}
               onChange={(e) => setSmChatInput(e.target.value)}
               placeholder="Feed diagnostic results, ask for work distribution, or reserve/release parts..."
-              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#232527]"
             />
             <button
               type="submit"
               disabled={smChatBusy || !smChatInput.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#007FB2] px-4 py-2 text-sm font-medium text-white hover:bg-[#0D416B] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d416b] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               Send
@@ -501,13 +501,13 @@ export function AssistantView({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col gap-3">
+      <div className="rounded-xl border border-[#b7b2b3]/60 bg-white p-4 shadow-xs flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="font-['Outfit'] text-sm font-semibold text-[#0D416B]">My Chat Sessions</h2>
           <button
             type="button"
             onClick={() => void handleNewSession()}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#007FB2] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#0D416B]"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#0d416b] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#232527]"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
             New
@@ -515,9 +515,9 @@ export function AssistantView({
         </div>
 
         {loadingSessions ? (
-          <div className="py-6 text-center text-xs text-slate-500">Loading sessions…</div>
+          <div className="py-6 text-center text-xs text-[#8c8c8c]">Loading sessions…</div>
         ) : sessions.length === 0 ? (
-          <div className="py-6 text-center text-xs text-slate-500">
+          <div className="py-6 text-center text-xs text-[#8c8c8c]">
             No sessions yet. Start a conversation below.
           </div>
         ) : (
@@ -529,8 +529,8 @@ export function AssistantView({
                 onClick={() => onSelectSession(s.id)}
                 className={`w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
                   s.id === effectiveSessionId
-                    ? 'bg-[#007FB2]/10 text-[#0D416B] border border-[#007FB2]/30'
-                    : 'text-slate-600 hover:bg-slate-50'
+                    ? 'bg-[#0d416b]/10 text-[#0D416B] border border-[#0d416b]/30'
+                    : 'text-[#232527]/80 hover:bg-[#00aae7]/8'
                 }`}
               >
                 {s.title || 'Service Inquiry'}
@@ -540,13 +540,13 @@ export function AssistantView({
         )}
       </div>
 
-      <div className="flex h-[560px] flex-col rounded-xl border border-slate-200 bg-white shadow-xs">
-        <div className="border-b border-slate-200 px-5 py-3.5 flex items-center justify-between">
+      <div className="flex h-[560px] flex-col rounded-xl border border-[#b7b2b3]/60 bg-white shadow-xs">
+        <div className="border-b border-[#b7b2b3]/60 px-5 py-3.5 flex items-center justify-between">
           <div>
             <h3 className="font-['Outfit'] text-base font-semibold text-[#0D416B]">
               Metro Ford AI Booking Assistant (Alex)
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#8c8c8c]">
               Checks live 3-day capacity & warehouse parts availability via backend tools
             </p>
           </div>
@@ -554,9 +554,9 @@ export function AssistantView({
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {loadingMessages ? (
-            <div className="py-12 text-center text-sm text-slate-500">Loading messages…</div>
+            <div className="py-12 text-center text-sm text-[#8c8c8c]">Loading messages…</div>
           ) : messages.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-500">
+            <div className="py-12 text-center text-sm text-[#8c8c8c]">
               Ask Alex about booking availability, general servicing, or repair parts status.
             </div>
           ) : (
@@ -568,18 +568,18 @@ export function AssistantView({
                 <div
                   className={`max-w-[80%] rounded-xl px-4 py-2.5 text-sm ${
                     m.sender_type === 'CUSTOMER'
-                      ? 'bg-[#007FB2] text-white'
-                      : 'border border-slate-200 bg-slate-50 text-slate-800'
+                      ? 'bg-[#0d416b] text-white'
+                      : 'border border-[#b7b2b3]/60 bg-[#f5f6f7] text-[#232527]'
                   }`}
                 >
                   {m.agent_name && (
-                    <div className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#007FB2]">
+                    <div className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0d416b]">
                       {m.agent_name}
                     </div>
                   )}
                   <div className="whitespace-pre-wrap">{m.message_text}</div>
                 </div>
-                <span className="mt-1 text-[10px] text-slate-400">
+                <span className="mt-1 text-[10px] text-[#8c8c8c]">
                   {formatDateTimeLocal(m.created_at)}
                 </span>
               </div>
@@ -594,18 +594,18 @@ export function AssistantView({
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSendCustomerMessage(e)} className="border-t border-slate-200 p-4 flex gap-2">
+        <form onSubmit={(e) => void handleSendCustomerMessage(e)} className="border-t border-[#b7b2b3]/60 p-4 flex gap-2">
           <input
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ask about available slots or service booking..."
-            className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-[#007FB2] focus:outline-none"
+            className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-[#0d416b] focus:outline-none"
           />
           <button
             type="submit"
             disabled={sending || !prompt.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#007FB2] px-4 py-2 text-sm font-medium text-white hover:bg-[#0D416B] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d416b] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
           >
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             Send

@@ -187,12 +187,12 @@ export function ProtectedRoute({
       : true;
   if (!allowed) {
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-8 text-center max-w-lg mx-auto mt-10">
-        <p className="text-xs font-mono uppercase tracking-wider text-red-600 font-semibold">403 · Unauthorized</p>
-        <h2 className="font-display text-xl font-semibold text-[#1b2430] mt-2">
+      <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-8 text-center max-w-lg mx-auto mt-10">
+        <p className="text-xs font-mono uppercase tracking-wider text-[#ef4048] font-semibold">403 · Unauthorized</p>
+        <h2 className="font-display text-xl font-semibold text-[#232527] mt-2">
           You do not have permission to access this module.
         </h2>
-        <p className="text-sm text-slate-600 mt-2">
+        <p className="text-sm text-[#8c8c8c] mt-2">
           Contact your Metro Ford Service Administrator if your role requires additional permissions.
         </p>
       </div>

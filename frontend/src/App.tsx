@@ -414,7 +414,7 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#f3f5f7] flex items-center justify-center text-sm text-slate-600">
+      <div className="min-h-screen bg-[#f5f6f7] flex items-center justify-center text-sm text-slate-600">
         Verifying authenticated session...
       </div>
     );
@@ -443,7 +443,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F3F5F7] text-[#232527]">
+    <div className="min-h-screen flex flex-col bg-[#f5f6f7] text-[#232527]">
       <PortalLayout portal={portal} user={user} section={section} onNavigate={setSection} onLogout={() => void logout()}>
       <div key={section} className="mfs-page-enter">
           {!section && pathname !== '/' && (
@@ -624,7 +624,7 @@ export default function App() {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-md hover:bg-[#006891]"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-md hover:bg-[#232527]"
             >
               Confirm Check-In
             </button>

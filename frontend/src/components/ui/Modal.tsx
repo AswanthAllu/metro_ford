@@ -31,7 +31,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px] mfs-backdrop-enter"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#232527]/50 p-4 backdrop-blur-[2px] mfs-backdrop-enter"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -40,18 +40,18 @@ export function Modal({
       aria-label={title}
     >
       <div
-        className={`w-full ${widthClass} max-h-[90vh] flex flex-col bg-white rounded-xl border border-slate-200 shadow-xl mfs-modal-enter`}
+        className={`w-full ${widthClass} max-h-[90vh] flex flex-col bg-white rounded-xl border border-[#b7b2b3]/60 shadow-xl mfs-modal-enter`}
       >
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200">
+        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[#b7b2b3]/45">
           <div className="min-w-0">
-            <h2 className="font-display text-lg font-semibold tracking-tight text-[#1b2430] truncate">{title}</h2>
-            {subtitle && <p className="text-[13px] text-slate-500 mt-1 leading-relaxed">{subtitle}</p>}
+            <h2 className="font-display text-lg font-semibold tracking-tight text-[#232527] truncate">{title}</h2>
+            {subtitle && <p className="text-[13px] text-[#8c8c8c] mt-1 leading-relaxed">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1.5 -mr-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors shrink-0"
+            className="p-1.5 -mr-1.5 text-[#8c8c8c] hover:text-[#232527] hover:bg-[#b7b2b3]/20 rounded-md transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

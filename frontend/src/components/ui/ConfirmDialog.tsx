@@ -21,12 +21,12 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Modal open={open} onClose={onClose} title={title} widthClass="max-w-md">
-      <p className="text-[14.5px] text-slate-600 leading-relaxed">{description}</p>
+      <p className="text-[14.5px] text-[#232527]/80 leading-relaxed">{description}</p>
       <div className="mt-6 flex items-center justify-end gap-2.5">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+          className="px-4 py-2 text-sm font-medium text-[#232527] bg-white border border-[#b7b2b3] rounded-md hover:bg-[#b7b2b3]/15 transition-colors whitespace-nowrap shrink-0"
         >
           Cancel
         </button>
@@ -38,8 +38,8 @@ export function ConfirmDialog({
           }}
           className={`px-4 py-2 text-sm font-medium text-white rounded-md transition-colors whitespace-nowrap shrink-0 ${
             destructive
-              ? 'bg-red-700 hover:bg-red-800'
-              : 'bg-[#007fb2] hover:bg-[#006891]'
+              ? 'bg-[#ef4048] hover:bg-[#d6333b]'
+              : 'bg-[#2368a0] hover:bg-[#0d416b]'
           }`}
         >
           {confirmLabel}

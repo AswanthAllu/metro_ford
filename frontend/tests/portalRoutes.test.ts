@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { PortalLayout } from '../src/components/PortalLayout';
 import type { AuthUser } from '../src/context/AuthContext';
 import { portalForUser, portalPath, resolvePortalPath } from '../src/portalRoutes';
 
@@ -40,4 +43,25 @@ test('unknown roles and technician groups fail closed', () => {
   assert.equal(portalForUser(user('UNKNOWN')), null);
   assert.equal(portalForUser(user('TECHNICIAN')), null);
   assert.equal(portalForUser(user('GENERAL')), null);
+});
+
+test('assistant shortcut follows portal access and hides on the assistant page', () => {
+  const render = (actor: AuthUser, section: 'dashboard' | 'assistant' = 'dashboard') => {
+    const portal = portalForUser(actor);
+    assert.ok(portal);
+    return renderToStaticMarkup(createElement(PortalLayout, {
+      portal, user: actor, section, onNavigate: () => {}, onLogout: () => {}, children: null,
+    }));
+  };
+  const customer = user('CUSTOMER');
+  assert.match(render(customer), /aria-label="Open Booking Assistant" href="\/customer\/assistant"|href="\/customer\/assistant" aria-label="Open Booking Assistant"/);
+  assert.doesNotMatch(render(customer, 'assistant'), /aria-label="Open Booking Assistant"/);
+  assert.doesNotMatch(render({ ...customer, permissions: [] }), /aria-label="Open Booking Assistant"/);
+  assert.doesNotMatch(render(user('TECHNICIAN', 'GENERAL')), /aria-label="Open .*Assistant"/);
+
+  const manager = user('SERVICE_MANAGER');
+  manager.permissions.push('workshop.approve_repair_plan');
+  assert.match(render(manager), /aria-label="Open Repair Analysis"/);
+  manager.permissions = manager.permissions.filter((permission) => permission !== 'assistant.use');
+  assert.doesNotMatch(render(manager), /aria-label="Open Repair Analysis"/);
 });

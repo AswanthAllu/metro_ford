@@ -183,27 +183,27 @@ export function CustomersVehiclesView({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left Directory Column */}
-      <section className="lg:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col max-h-[340px] lg:max-h-[calc(100vh-196px)]">
-        <div className="p-4 border-b border-slate-200 space-y-3">
-          {role === 'SERVICE_DESK' && <button type="button" onClick={() => onSetAddCustomerOpen(true)} className="rounded-md bg-[#007fb2] px-3 py-2 text-sm font-medium text-white">Add Customer</button>}
+      <section className="lg:col-span-4 bg-white border border-[#b7b2b3]/60 rounded-xl overflow-hidden flex flex-col max-h-[340px] lg:max-h-[calc(100vh-196px)]">
+        <div className="p-4 border-b border-[#b7b2b3]/60 space-y-3">
+          {role === 'SERVICE_DESK' && <button type="button" onClick={() => onSetAddCustomerOpen(true)} className="rounded-md bg-[#0d416b] px-3 py-2 text-sm font-medium text-white">Add Customer</button>}
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#8c8c8c] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, phone, plate or VIN..."
-              className="w-full pl-9 pr-3 py-2 text-[13.5px] bg-slate-50 border border-slate-200 rounded-lg focus:bg-white"
+              className="w-full pl-9 pr-3 py-2 text-[13.5px] bg-[#f5f6f7] border border-[#b7b2b3]/60 rounded-lg focus:bg-white"
             />
           </div>
-          <p className="text-[12.5px] text-slate-500 font-mono tabular-nums">
+          <p className="text-[12.5px] text-[#8c8c8c] font-mono tabular-nums">
             Showing {filteredCustomers.length} of {db.customers.length} customers
           </p>
         </div>
 
-        <div className="overflow-y-auto divide-y divide-slate-100">
+        <div className="overflow-y-auto divide-y divide-[#b7b2b3]/30">
           {filteredCustomers.length === 0 ? (
-            <div className="p-6 text-center text-[13.5px] text-slate-500">
+            <div className="p-6 text-center text-[13.5px] text-[#8c8c8c]">
               {db.customers.length === 0
                 ? 'No customers registered yet.'
                 : 'No customers match your search.'}
@@ -221,18 +221,18 @@ export function CustomersVehiclesView({
                     setSelectedVehicleId(null);
                   }}
                   className={`w-full text-left px-4 py-3 transition-colors ${
-                    isSelected ? 'bg-[#e6f6fc]' : 'hover:bg-slate-50'
+                    isSelected ? 'bg-[#00aae7]/10' : 'hover:bg-[#00aae7]/8'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-sm font-medium truncate ${isSelected ? 'text-[#0077a8]' : 'text-[#1b2430]'}`}>
+                    <span className={`text-sm font-medium truncate ${isSelected ? 'text-[#0d416b]' : 'text-[#232527]'}`}>
                       {c.fullName}
                     </span>
-                    <span className="text-[12.5px] font-mono tabular-nums text-slate-500 shrink-0">
+                    <span className="text-[12.5px] font-mono tabular-nums text-[#8c8c8c] shrink-0">
                       {vehCount} veh
                     </span>
                   </div>
-                  <p className="text-[13.5px] font-mono text-slate-500 mt-0.5">{c.phone}</p>
+                  <p className="text-[13.5px] font-mono text-[#8c8c8c] mt-0.5">{c.phone}</p>
                 </button>
               );
             })
@@ -243,9 +243,9 @@ export function CustomersVehiclesView({
       {/* Right Customer & Vehicle Detail Column */}
       <section className="lg:col-span-8 space-y-6">
         {!activeCustomer ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-10 text-center space-y-3">
-            <h2 className="text-base font-semibold text-[#1b2430]">No Customer Records Yet</h2>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-8 sm:p-10 text-center space-y-3">
+            <h2 className="text-base font-semibold text-[#232527]">No Customer Records Yet</h2>
+            <p className="text-sm text-[#8c8c8c] max-w-md mx-auto">
               Register a customer to add their Ford vehicles, inspect warranty status, and track complete service history.
             </p>
             {role !== 'CUSTOMER' && (
@@ -253,7 +253,7 @@ export function CustomersVehiclesView({
               <button
                 type="button"
                 onClick={() => onSetAddCustomerOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-md hover:bg-[#006891] transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-md hover:bg-[#232527] transition-colors"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 Add First Customer
@@ -264,11 +264,11 @@ export function CustomersVehiclesView({
         ) : (
           <>
             {/* Customer Summary */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6">
+            <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-semibold text-[#1b2430]">{activeCustomer.fullName}</h2>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-slate-600">
+                  <h2 className="text-xl font-semibold text-[#232527]">{activeCustomer.fullName}</h2>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-[#232527]/80">
                     <span className="font-mono">{activeCustomer.phone}</span>
                     {activeCustomer.email && (
                       <>
@@ -296,7 +296,7 @@ export function CustomersVehiclesView({
                         setEditCustError(null);
                         setEditCustomerOpen(true);
                       }}
-                      className="px-3 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                      className="px-3 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 hover:bg-[#00aae7]/8 rounded-lg transition-colors whitespace-nowrap shrink-0"
                     >
                       Edit Customer
                     </button>
@@ -304,7 +304,7 @@ export function CustomersVehiclesView({
                   <button
                     type="button"
                     onClick={() => setAddVehicleOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-[#0077a8] bg-[#e6f6fc] hover:bg-[#d2eef9] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13.5px] font-medium text-[#0d416b] bg-[#00aae7]/10 hover:bg-[#d2eef9] rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Register Vehicle
@@ -313,10 +313,10 @@ export function CustomersVehiclesView({
               </div>
 
               {/* Vehicles Tabs */}
-              <div className="mt-5 pt-4 border-t border-slate-100">
-                <p className="text-[13.5px] font-medium text-slate-500 mb-3">Registered Ford Vehicles</p>
+              <div className="mt-5 pt-4 border-t border-[#b7b2b3]/30">
+                <p className="text-[13.5px] font-medium text-[#8c8c8c] mb-3">Registered Ford Vehicles</p>
                 {customerVehicles.length === 0 ? (
-                  <p className="text-[13.5px] text-slate-500">No vehicles registered yet for this customer.</p>
+                  <p className="text-[13.5px] text-[#8c8c8c]">No vehicles registered yet for this customer.</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {customerVehicles.map((v) => {
@@ -329,8 +329,8 @@ export function CustomersVehiclesView({
                           onClick={() => setSelectedVehicleId(v.id)}
                           className={`inline-flex items-center gap-2 px-3.5 py-2 text-[13.5px] font-medium rounded-lg border transition-colors ${
                             isActive
-                              ? 'bg-[#007fb2] text-white border-[#007fb2]'
-                              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                              ? 'bg-[#0d416b] text-white border-[#0d416b]'
+                              : 'bg-white text-[#232527]/80 border-[#b7b2b3]/60 hover:border-slate-300'
                           }`}
                         >
                           <Car className="w-3.5 h-3.5" />
@@ -347,10 +347,10 @@ export function CustomersVehiclesView({
             {activeVehicle && (
               <>
                 {/* Vehicle Specs & Honest Warranty Lookup (F02, F13) */}
-                <div className="bg-white border border-slate-200 rounded-xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">Vehicle Profile</h3>
+                      <h3 className="font-display text-[15.5px] font-semibold text-[#232527] tracking-[-0.01em]">Vehicle Profile</h3>
                       {role !== 'CUSTOMER' && onUpdateVehicle && (
                         <button
                           type="button"
@@ -364,7 +364,7 @@ export function CustomersVehiclesView({
                             setEditVehError(null);
                             setEditVehicleOpen(true);
                           }}
-                          className="text-xs font-medium text-[#0077a8] hover:underline"
+                          className="text-xs font-medium text-[#0d416b] hover:underline"
                         >
                           Edit Vehicle
                         </button>
@@ -372,48 +372,48 @@ export function CustomersVehiclesView({
                     </div>
                     <dl className="mt-3 space-y-2 text-[13.5px]">
                       <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Model</dt>
-                        <dd className="font-medium text-[#1b2430]">
+                        <dt className="text-[#8c8c8c]">Model</dt>
+                        <dd className="font-medium text-[#232527]">
                           {activeVehicle.year}{' '}
                           {db.vehicleModels.find((m) => m.id === activeVehicle.modelId)?.name}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Registration Plate</dt>
-                        <dd className="font-mono text-[#1b2430]">{activeVehicle.registrationNumber}</dd>
+                        <dt className="text-[#8c8c8c]">Registration Plate</dt>
+                        <dd className="font-mono text-[#232527]">{activeVehicle.registrationNumber}</dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">VIN</dt>
-                        <dd className="font-mono text-[#1b2430]">{activeVehicle.vin}</dd>
+                        <dt className="text-[#8c8c8c]">VIN</dt>
+                        <dd className="font-mono text-[#232527]">{activeVehicle.vin}</dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Color</dt>
-                        <dd className="text-[#1b2430]">{activeVehicle.color}</dd>
+                        <dt className="text-[#8c8c8c]">Color</dt>
+                        <dd className="text-[#232527]">{activeVehicle.color}</dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Last Odometer</dt>
-                        <dd className="font-mono tabular-nums text-[#1b2430]">
+                        <dt className="text-[#8c8c8c]">Last Odometer</dt>
+                        <dd className="font-mono tabular-nums text-[#232527]">
                           {activeVehicle.odometerKm.toLocaleString()} km
                         </dd>
                       </div>
                     </dl>
                   </div>
 
-                  <div className="md:border-l md:border-slate-100 md:pl-6">
-                    <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">Warranty Lookup</h3>
+                  <div className="md:border-l md:border-[#b7b2b3]/30 md:pl-6">
+                    <h3 className="font-display text-[15.5px] font-semibold text-[#232527] tracking-[-0.01em]">Warranty Lookup</h3>
                     {warranty && (
                       <div className="mt-3 space-y-2 text-[13.5px]">
                         <p className={warrantyStateTextClass(warranty.state)}>
                           {warrantyStateLabel(warranty.state)}
                         </p>
-                        <p className="text-slate-600 leading-relaxed">{warranty.detail}</p>
+                        <p className="text-[#232527]/80 leading-relaxed">{warranty.detail}</p>
                         {warranty.record && (
                           <>
-                            <p className="text-slate-500 font-mono">
+                            <p className="text-[#8c8c8c] font-mono">
                               Term: {warranty.record.startDate} to {warranty.record.endDate}
                             </p>
-                            <p className="text-slate-500">{warranty.record.terms}</p>
-                            <p className="text-slate-500">
+                            <p className="text-[#8c8c8c]">{warranty.record.terms}</p>
+                            <p className="text-[#8c8c8c]">
                               Covered:{' '}
                               {warranty.record.coveredCategoryIds
                                 .map((cid) => db.repairCategories.find((rc) => rc.id === cid)?.name ?? cid)
@@ -427,13 +427,13 @@ export function CustomersVehiclesView({
                 </div>
 
                 {/* Vehicle Service History & Previous Bookings (F18) */}
-                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-                  <h3 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">Service History & Bookings</h3>
+                <div className="bg-white border border-[#b7b2b3]/60 rounded-xl p-6 space-y-5">
+                  <h3 className="font-display text-[15.5px] font-semibold text-[#232527] tracking-[-0.01em]">Service History & Bookings</h3>
 
                   {vehicleHistory.length === 0 && vehicleBookings.length === 0 ? (
-                    <p className="text-[13.5px] text-slate-500">No bookings or completed services recorded for this vehicle yet.</p>
+                    <p className="text-[13.5px] text-[#8c8c8c]">No bookings or completed services recorded for this vehicle yet.</p>
                   ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-[#b7b2b3]/30">
                       {vehicleHistory.map((sr) => {
                         const bk = db.bookings.find((b) => b.id === sr.bookingId);
                         const replaced = db.serviceParts.filter((sp) => sp.serviceRecordId === sr.id);
@@ -441,27 +441,27 @@ export function CustomersVehiclesView({
                           <div key={sr.id} className="py-4 first:pt-0 space-y-1.5">
                             <div className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono font-medium text-[#1b2430]">{bk?.bookingNumber ?? sr.bookingId}</span>
+                                <span className="font-mono font-medium text-[#232527]">{bk?.bookingNumber ?? sr.bookingId}</span>
                                 <span aria-hidden="true">·</span>
-                                <span className="font-mono text-slate-500">{formatDateTimeLocal(sr.checkInAt)}</span>
+                                <span className="font-mono text-[#8c8c8c]">{formatDateTimeLocal(sr.checkInAt)}</span>
                                 <span aria-hidden="true">·</span>
-                                <span className="font-mono tabular-nums text-slate-500">{sr.odometerKm.toLocaleString()} km</span>
+                                <span className="font-mono tabular-nums text-[#8c8c8c]">{sr.odometerKm.toLocaleString()} km</span>
                               </div>
-                              <span className={sr.status === 'COMPLETED' ? 'text-emerald-700 font-medium' : 'text-sky-700 font-medium'}>
+                              <span className={sr.status === 'COMPLETED' ? 'text-[#0d416b] font-medium' : 'text-[#0d416b] font-medium'}>
                                 {sr.status.replace('_', ' ')}
                               </span>
                             </div>
-                            <p className="text-sm font-medium text-[#1b2430]">{sr.reportedConcern}</p>
+                            <p className="text-sm font-medium text-[#232527]">{sr.reportedConcern}</p>
                             {sr.inspection && (
-                              <p className="text-[13.5px] text-slate-600">
+                              <p className="text-[13.5px] text-[#232527]/80">
                                 Inspection ({db.repairCategories.find((c) => c.id === sr.inspection?.repairCategoryId)?.name}): {sr.inspection.issueDescription}
                               </p>
                             )}
                             {sr.workSummary && (
-                              <p className="text-[13.5px] text-slate-700">Work performed: {sr.workSummary}</p>
+                              <p className="text-[13.5px] text-[#232527]/80">Work performed: {sr.workSummary}</p>
                             )}
                             {replaced.length > 0 && (
-                              <p className="text-[13.5px] text-slate-500">
+                              <p className="text-[13.5px] text-[#8c8c8c]">
                                 Parts:{' '}
                                 {replaced
                                   .map((sp) => {
@@ -480,11 +480,11 @@ export function CustomersVehiclesView({
                         .map((bk) => (
                           <div key={bk.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
                             <div>
-                              <span className="font-mono font-medium text-[#1b2430]">{bk.bookingNumber}</span>
+                              <span className="font-mono font-medium text-[#232527]">{bk.bookingNumber}</span>
                               <span className="mx-2 text-slate-300">·</span>
-                              <span className="font-mono text-slate-500">{bk.startDate}</span>
+                              <span className="font-mono text-[#8c8c8c]">{bk.startDate}</span>
                               <span className="mx-2 text-slate-300">·</span>
-                              <span className="text-slate-700">{bk.requestedServiceSummary}</span>
+                              <span className="text-[#232527]/80">{bk.requestedServiceSummary}</span>
                             </div>
                             <span className={bookingStatusTextClass(bk.status)}>{STATUS_LABELS[bk.status]}</span>
                           </div>
@@ -510,66 +510,66 @@ export function CustomersVehiclesView({
       >
         <form onSubmit={handleCustomerSubmit} className="space-y-4">
           {custError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">
+            <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">
               {custError}
             </div>
           )}
           <label className="block space-y-1">
-            <span className="text-[13.5px] font-medium text-slate-700">Full Name</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80">Full Name</span>
             <input
               type="text"
               value={custName}
               onChange={(e) => setCustName(e.target.value)}
               placeholder="e.g., Alex Morgan"
-              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               required
             />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Phone Number</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Phone Number</span>
               <input
                 type="tel"
                 value={custPhone}
                 onChange={(e) => setCustPhone(e.target.value)}
                 placeholder="555-0199"
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
                 required
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Email</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Email</span>
               <input
                 type="email"
                 value={custEmail}
                 onChange={(e) => setCustEmail(e.target.value)}
                 placeholder="alex@example.com"
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               />
             </label>
           </div>
           <label className="block space-y-1">
-            <span className="text-[13.5px] font-medium text-slate-700">Address</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80">Address</span>
             <input
               type="text"
               value={custAddress}
               onChange={(e) => setCustAddress(e.target.value)}
               placeholder="Street, City"
-              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
             />
           </label>
           <div className="pt-2 flex justify-end gap-2.5">
             <button
               type="button"
               onClick={() => onSetAddCustomerOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingCustomer}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Save Customer
@@ -590,17 +590,17 @@ export function CustomersVehiclesView({
       >
         <form onSubmit={handleVehicleSubmit} className="space-y-4">
           {vehError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">
+            <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">
               {vehError}
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Ford Model</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Ford Model</span>
               <select
                 value={vehModelId}
                 onChange={(e) => setVehModelId(e.target.value)}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               >
                 {db.vehicleModels.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -610,60 +610,60 @@ export function CustomersVehiclesView({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Model Year</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Model Year</span>
               <input
                 type="number"
                 min={2010}
                 max={2027}
                 value={vehYear}
                 onChange={(e) => setVehYear(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
                 required
               />
             </label>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Registration Plate</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Registration Plate</span>
               <input
                 type="text"
                 value={vehReg}
                 onChange={(e) => setVehReg(e.target.value)}
                 placeholder="FRD-9901"
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono uppercase"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono uppercase"
                 required
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">VIN</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">VIN</span>
               <input
                 type="text"
                 value={vehVin}
                 onChange={(e) => setVehVin(e.target.value)}
                 placeholder="1FTFW1E89RFA99001"
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono uppercase"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono uppercase"
                 required
               />
             </label>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Color</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Color</span>
               <input
                 type="text"
                 value={vehColor}
                 onChange={(e) => setVehColor(e.target.value)}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Odometer (km)</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Odometer (km)</span>
               <input
                 type="number"
                 min={0}
                 value={vehOdo}
                 onChange={(e) => setVehOdo(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
               />
             </label>
           </div>
@@ -671,14 +671,14 @@ export function CustomersVehiclesView({
             <button
               type="button"
               onClick={() => setAddVehicleOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg hover:bg-[#00aae7]/8"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingVehicle}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
             >
               <Car className="w-3.5 h-3.5" />
               Save Vehicle
@@ -715,62 +715,62 @@ export function CustomersVehiclesView({
           className="space-y-4"
         >
           {editCustError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">
+            <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">
               {editCustError}
             </div>
           )}
           <label className="block space-y-1">
-            <span className="text-[13.5px] font-medium text-slate-700">Full Name</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80">Full Name</span>
             <input
               type="text"
               value={editCustName}
               onChange={(e) => setEditCustName(e.target.value)}
-              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               required
             />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Phone Number</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Phone Number</span>
               <input
                 type="tel"
                 value={editCustPhone}
                 onChange={(e) => setEditCustPhone(e.target.value)}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
                 required
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Email</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Email</span>
               <input
                 type="email"
                 value={editCustEmail}
                 onChange={(e) => setEditCustEmail(e.target.value)}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               />
             </label>
           </div>
           <label className="block space-y-1">
-            <span className="text-[13.5px] font-medium text-slate-700">Address</span>
+            <span className="text-[13.5px] font-medium text-[#232527]/80">Address</span>
             <input
               type="text"
               value={editCustAddress}
               onChange={(e) => setEditCustAddress(e.target.value)}
-              className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
             />
           </label>
           <div className="pt-2 flex justify-end gap-2.5">
             <button
               type="button"
               onClick={() => setEditCustomerOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingEditCust}
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
             >
               Save Changes
             </button>
@@ -808,17 +808,17 @@ export function CustomersVehiclesView({
           className="space-y-4"
         >
           {editVehError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[13.5px] text-red-800">
+            <div className="p-3 bg-[#ef4048]/10 border border-[#ef4048]/40 rounded-lg text-[13.5px] text-[#ef4048]">
               {editVehError}
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Ford Model</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Ford Model</span>
               <select
                 value={editVehModelId}
                 onChange={(e) => setEditVehModelId(e.target.value)}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               >
                 {db.vehicleModels.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -828,57 +828,57 @@ export function CustomersVehiclesView({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Model Year</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Model Year</span>
               <input
                 type="number"
                 min={2010}
                 max={2027}
                 value={editVehYear}
                 onChange={(e) => setEditVehYear(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
                 required
               />
             </label>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Registration Plate</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Registration Plate</span>
               <input
                 type="text"
                 value={editVehReg}
                 onChange={(e) => setEditVehReg(e.target.value)}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono uppercase"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono uppercase"
                 required
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">VIN</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">VIN</span>
               <input
                 type="text"
                 value={editVehVin}
                 onChange={(e) => setEditVehVin(e.target.value)}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono uppercase"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono uppercase"
               />
             </label>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Color</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Color</span>
               <input
                 type="text"
                 value={editVehColor}
                 onChange={(e) => setEditVehColor(e.target.value)}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[13.5px] font-medium text-slate-700">Odometer (km)</span>
+              <span className="text-[13.5px] font-medium text-[#232527]/80">Odometer (km)</span>
               <input
                 type="number"
                 min={0}
                 value={editVehOdo}
                 onChange={(e) => setEditVehOdo(Number(e.target.value))}
-                className="w-full px-3 py-2 text-[13.5px] bg-white border border-slate-200 rounded-lg font-mono"
+                className="w-full px-3 py-2 text-[13.5px] bg-white border border-[#b7b2b3]/60 rounded-lg font-mono"
               />
             </label>
           </div>
@@ -886,14 +886,14 @@ export function CustomersVehiclesView({
             <button
               type="button"
               onClick={() => setEditVehicleOpen(false)}
-              className="px-4 py-2 text-[13.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-lg"
+              className="px-4 py-2 text-[13.5px] font-medium text-[#232527]/80 bg-white border border-[#b7b2b3]/60 rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingEditVeh}
-              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#007fb2] rounded-lg hover:bg-[#006891]"
+              className="px-4 py-2 text-[13.5px] font-medium text-white bg-[#0d416b] rounded-lg hover:bg-[#232527]"
             >
               Save Changes
             </button>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Activity, ArrowUpRight, BarChart3, Layers3 } from 'lucide-react';
 import type { DealerDatabase, NavSection } from '../types/dealer';
 import type { Portal } from '../portalRoutes';
 import type { BackendProposal } from '../services/workspaceSync';
@@ -125,80 +126,159 @@ export function PortalDashboard({
         : portal.role === 'INVENTORY_MANAGER'
           ? [{ label: 'Parts', value: db.parts.length }, { label: 'Low stock', value: db.parts.filter((p) => p.quantityAvailable <= p.reorderThreshold).length }, { label: 'Stock movements', value: db.stockMovements.length }]
           : [{ label: 'Assigned jobs', value: db.serviceTasks.length }, { label: 'In progress', value: db.serviceTasks.filter((t) => t.status === 'IN_PROGRESS').length }, { label: 'Submitted for approval', value: db.serviceTasks.filter((t) => t.status === 'PENDING_APPROVAL').length }];
+  const cardIcons = [Layers3, Activity, BarChart3];
+  const shortcuts = portal.sections.filter((item) => item.id !== 'dashboard' && (!item.permission || permissions.includes(item.permission)));
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <p className="text-sm font-medium text-[#0077a8]">{portal.title}</p>
-        <h2 className="mt-1 text-2xl font-semibold">Welcome, {userName}</h2>
-        <p className="mt-2 text-sm text-slate-600">Your workspace reflects the information available to your account.</p>
+    <div className="space-y-7">
+      <div className="relative overflow-hidden rounded-2xl bg-[#0d416b] px-6 py-7 text-white sm:px-8 sm:py-9">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 h-72 w-72 rounded-full border-[40px] border-white/5" />
+        <div aria-hidden="true" className="pointer-events-none absolute right-24 -bottom-28 h-48 w-48 rounded-full bg-[#00aae7]/10" />
+        <div className="relative flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.17em] text-white/75">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#00aae7]" />
+              {portal.title}
+            </span>
+            <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">Welcome, {userName}</h2>
+            <p className="mt-2 max-w-lg text-sm leading-6 text-white/75">Everything you need for your service workspace, in one place.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {portal.role === 'SERVICE_DESK' && onOpenNewBooking && (
+              <button
+                type="button"
+                onClick={onOpenNewBooking}
+                className="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#0d416b] hover:bg-white/90 transition-colors cursor-pointer"
+              >
+                New Booking
+              </button>
+            )}
+            {portal.role === 'SERVICE_DESK' && onOpenAddCustomer && (
+              <button
+                type="button"
+                onClick={onOpenAddCustomer}
+                className="rounded-lg border border-white/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                Register Customer
+              </button>
+            )}
+          </div>
+        </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {cards.map((card) => <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{card.label}</p><p className="mt-2 text-3xl font-semibold">{card.value}</p></div>)}
-      </div>
-      <div className="flex flex-wrap gap-3">
-        {portal.sections.filter((item) => item.id !== 'dashboard' && (!item.permission || permissions.includes(item.permission))).map((item) => (
-          <button type="button" key={item.id} onClick={() => onNavigate(item.id)} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-[#0077a8] hover:bg-sky-50">{item.label}</button>
-        ))}
-        {portal.role === 'SERVICE_DESK' && onOpenNewBooking && (
-          <button type="button" onClick={onOpenNewBooking} className="rounded-lg bg-[#007fb2] px-4 py-2 text-sm font-medium text-white hover:bg-[#006891]">
-            New Booking
-          </button>
-        )}
-        {portal.role === 'SERVICE_DESK' && onOpenAddCustomer && (
-          <button type="button" onClick={onOpenAddCustomer} className="rounded-lg border border-[#007fb2] bg-white px-4 py-2 text-sm font-medium text-[#0077a8] hover:bg-sky-50">
-            Register Customer
-          </button>
-        )}
-      </div>
+
+      <section aria-labelledby="overview-heading" className="space-y-3">
+        <div>
+          <h3 id="overview-heading" className="font-display text-lg font-semibold text-[#232527]">Your overview</h3>
+          <p className="mt-0.5 text-sm text-[#232527]/65">A snapshot of your workspace.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {cards.map((card, index) => {
+            const Icon = cardIcons[index];
+            return (
+              <div key={card.label} className="rounded-xl border border-[#b7b2b3]/40 bg-white p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-medium text-[#232527]/70">{card.label}</p>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#00aae7]/10 text-[#0d416b]">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="mt-2 font-display text-3xl font-semibold text-[#0d416b] tabular-nums">{card.value}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {shortcuts.length > 0 && (
+        <section aria-labelledby="quick-access-heading" className="space-y-3">
+          <div>
+            <h3 id="quick-access-heading" className="font-display text-lg font-semibold text-[#232527]">Quick access</h3>
+            <p className="mt-0.5 text-sm text-[#232527]/65">Go directly to a section of your portal.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {shortcuts.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                onClick={() => onNavigate(item.id)}
+                className="group flex items-center justify-between gap-3 rounded-xl border border-[#b7b2b3]/40 bg-white px-4 py-4 text-left text-sm font-semibold text-[#0d416b] shadow-sm transition-colors hover:border-[#0d416b]/50 hover:bg-[#00aae7]/5 cursor-pointer"
+              >
+                <span>{item.label}</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-[#0d416b] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {portal.role === 'SERVICE_DESK' && (
         <>
-          <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+          <section className="rounded-xl border border-[#b7b2b3]/60 bg-white p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="font-semibold text-[#1b2430]">4-Day Live Booking Capacity</h3>
-                <p className="text-xs text-slate-500">General Service: 20/day · Repair: 5/day</p>
+                <h3 className="font-display font-semibold text-[#232527]">4-Day Live Booking Capacity</h3>
+                <p className="text-xs text-[#8c8c8c]">General Service: 20/day · Repair: 5/day</p>
               </div>
-              <button type="button" onClick={() => onNavigate('bookings')} className="text-sm font-medium text-[#0077a8] hover:underline">
+              <button type="button" onClick={() => onNavigate('bookings')} className="text-sm font-medium text-[#0d416b] hover:text-[#0d416b] hover:underline">
                 Open Bookings &amp; Check-in
               </button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {windowDates.map((d) => {
                 const cap = deskCapacities[d];
+                const genUsed = cap ? cap.general_service_limit - cap.general_service_available : 0;
+                const genPct = cap && cap.general_service_limit > 0 ? Math.min(100, (genUsed / cap.general_service_limit) * 100) : 0;
+                const repUsed = cap ? cap.repair_limit - cap.repair_available : 0;
+                const repPct = cap && cap.repair_limit > 0 ? Math.min(100, (repUsed / cap.repair_limit) * 100) : 0;
                 return (
-                  <div key={d} className="rounded-lg border border-slate-200 p-4 space-y-2">
-                    <p className="text-sm font-medium text-[#1b2430]">{formatShortDate(d)}</p>
-                    <p className="text-xs text-slate-600">
-                      General: <span className="font-mono font-medium">{cap ? `${cap.general_service_available} / ${cap.general_service_limit} left` : '—'}</span>
-                    </p>
-                    <p className="text-xs text-slate-600">
-                      Repair: <span className="font-mono font-medium">{cap ? `${cap.repair_available} / ${cap.repair_limit} left` : '—'}</span>
-                    </p>
+                  <div key={d} className="rounded-lg border border-[#b7b2b3]/60 p-4 space-y-3 bg-[#f5f6f7]/50">
+                    <p className="text-sm font-semibold text-[#232527]">{formatShortDate(d)}</p>
+                    <div>
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="text-[#8c8c8c]">General</span>
+                        <span className={`font-mono font-medium ${cap?.general_service_available === 0 ? 'text-[#ef4048]' : 'text-[#232527]'}`}>
+                          {cap ? `${cap.general_service_available} / ${cap.general_service_limit} left` : '—'}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#b7b2b3]/40 overflow-hidden">
+                        <div className={`h-full rounded-full ${cap?.general_service_available === 0 ? 'bg-[#ef4048]' : 'bg-[#0d416b]'}`} style={{ width: `${genPct}%` }} />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="text-[#8c8c8c]">Repair</span>
+                        <span className={`font-mono font-medium ${cap?.repair_available === 0 ? 'text-[#ef4048]' : 'text-[#232527]'}`}>
+                          {cap ? `${cap.repair_available} / ${cap.repair_limit} left` : '—'}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#b7b2b3]/40 overflow-hidden">
+                        <div className={`h-full rounded-full ${cap?.repair_available === 0 ? 'bg-[#ef4048]' : 'bg-[#00aae7]'}`} style={{ width: `${repPct}%` }} />
+                      </div>
+                    </div>
                   </div>
                 );
               })}
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
-              <h3 className="font-semibold text-[#1b2430]">Reception &amp; Check-in Queue</h3>
-              <span className="text-xs font-mono text-slate-500">
+          <section className="rounded-xl border border-[#b7b2b3]/60 bg-white overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#b7b2b3]/45 flex items-center justify-between gap-2 bg-[#f5f6f7]/60">
+              <h3 className="font-display font-semibold text-[#232527]">Reception &amp; Check-in Queue</h3>
+              <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-[#0d416b]/10 text-[#0d416b]">
                 {db.bookings.filter((b) => b.status === 'CONFIRMED').length} awaiting check-in
               </span>
             </div>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#b7b2b3]/30">
               {db.bookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'CHECKED_IN').slice(0, 8).map((bk) => {
                 const cust = db.customers.find((c) => c.id === bk.customerId);
                 const veh = db.vehicles.find((v) => v.id === bk.vehicleId);
                 return (
-                  <div key={bk.id} className="px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+                  <div key={bk.id} className="px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#00aae7]/5 transition-colors">
                     <div>
-                      <div className="text-sm font-medium text-[#1b2430]">
-                        <span className="font-mono">{bk.bookingNumber}</span> · {cust?.fullName ?? 'Customer'} ·{' '}
+                      <div className="text-sm font-medium text-[#232527]">
+                        <span className="font-mono text-[#0d416b]">{bk.bookingNumber}</span> · {cust?.fullName ?? 'Customer'} ·{' '}
                         <span className="font-mono">{veh?.registrationNumber ?? '—'}</span>
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-[#8c8c8c] mt-0.5">
                         {bk.startDate} · {bk.serviceType === 'GENERAL' ? 'General Service' : `Repair (${bk.durationDays}d)`} · {bk.status}
                       </div>
                     </div>
@@ -206,18 +286,20 @@ export function PortalDashboard({
                       <button
                         type="button"
                         onClick={() => onOpenCheckIn(bk.id)}
-                        className="rounded-md bg-[#007fb2] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#006891]"
+                        className="rounded-md bg-[#0d416b] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#232527] transition-colors cursor-pointer"
                       >
                         Check In
                       </button>
                     ) : (
-                      <span className="text-xs font-medium text-sky-700">Checked in · Queued for Service Manager</span>
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-[#00aae7]/12 text-[#0d416b]">
+                        Checked in · Queued for Service Manager
+                      </span>
                     )}
                   </div>
                 );
               })}
               {db.bookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'CHECKED_IN').length === 0 && (
-                <p className="px-6 py-6 text-sm text-slate-500 text-center">No active bookings in the reception queue.</p>
+                <p className="px-6 py-8 text-sm text-[#8c8c8c] text-center">No active bookings in the reception queue.</p>
               )}
             </div>
           </section>
@@ -237,42 +319,65 @@ export function PortalDashboard({
               { label: 'Active GS Jobs', value: managerDash.activeGeneralJobs },
               { label: 'Active Repair Jobs', value: managerDash.activeRepairJobs },
               { label: 'Tasks Awaiting Review', value: managerDash.tasksAwaitingReview },
-              { label: 'Jobs Awaiting Rework', value: managerDash.jobsAwaitingRework },
+              { label: 'Jobs Awaiting Rework', value: managerDash.jobsAwaitingRework, alert: managerDash.jobsAwaitingRework > 0 },
               { label: 'Completed Services', value: managerDash.completedServices },
             ].map((kpi) => (
-              <div key={kpi.label} className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="text-xs text-slate-500">{kpi.label}</p>
-                <p className="mt-1.5 text-2xl font-semibold text-[#1b2430] font-mono tabular-nums">{kpi.value}</p>
+              <div
+                key={kpi.label}
+                className={`rounded-xl border bg-white p-4 transition-shadow hover:shadow-sm ${
+                  kpi.alert ? 'border-[#ef4048]/60 border-l-4 border-l-[#ef4048]' : 'border-[#b7b2b3]/60'
+                }`}
+              >
+                <p className="text-xs font-medium text-[#8c8c8c]">{kpi.label}</p>
+                <p className={`mt-1.5 text-2xl font-semibold font-mono tabular-nums ${kpi.alert ? 'text-[#ef4048]' : 'text-[#232527]'}`}>
+                  {kpi.value}
+                </p>
               </div>
             ))}
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+          <section className="rounded-xl border border-[#b7b2b3]/60 bg-white p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold text-[#1b2430]">Workshop Capacity Overview</h3>
-              <button type="button" onClick={() => onNavigate('workshop')} className="text-sm font-medium text-[#0077a8] hover:underline">
+              <h3 className="font-display font-semibold text-[#232527]">Workshop Capacity Overview</h3>
+              <button type="button" onClick={() => onNavigate('workshop')} className="text-sm font-medium text-[#0d416b] hover:text-[#0d416b] hover:underline">
                 Open Workshop &amp; Approvals
               </button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {managerDash.capacityOverview.map((c) => (
-                <div key={c.date} className="rounded-lg border border-slate-200 p-4 space-y-1.5">
-                  <p className="text-sm font-medium text-[#1b2430]">{formatShortDate(c.date)}</p>
-                  <p className="text-xs text-slate-600">
-                    General: <span className="font-mono font-medium">{c.generalAvailable} / {c.generalLimit} left</span>
-                  </p>
-                  <p className="text-xs text-slate-600">
-                    Repair: <span className="font-mono font-medium">{c.repairAvailable} / {c.repairLimit} left</span>
-                  </p>
-                </div>
-              ))}
+              {managerDash.capacityOverview.map((c) => {
+                const genPct = c.generalLimit > 0 ? Math.min(100, (c.generalUsed / c.generalLimit) * 100) : 0;
+                const repPct = c.repairLimit > 0 ? Math.min(100, (c.repairUsed / c.repairLimit) * 100) : 0;
+                return (
+                  <div key={c.date} className="rounded-lg border border-[#b7b2b3]/60 p-4 space-y-3 bg-[#f5f6f7]/50">
+                    <p className="text-sm font-semibold text-[#232527]">{formatShortDate(c.date)}</p>
+                    <div>
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="text-[#8c8c8c]">General</span>
+                        <span className="font-mono font-medium text-[#232527]">{c.generalAvailable} / {c.generalLimit} left</span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#b7b2b3]/40 overflow-hidden">
+                        <div className="h-full rounded-full bg-[#0d416b]" style={{ width: `${genPct}%` }} />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="text-[#8c8c8c]">Repair</span>
+                        <span className="font-mono font-medium text-[#232527]">{c.repairAvailable} / {c.repairLimit} left</span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#b7b2b3]/40 overflow-hidden">
+                        <div className="h-full rounded-full bg-[#00aae7]" style={{ width: `${repPct}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
 
           {managerDash.alerts.length > 0 && (
-            <section className="rounded-xl border border-amber-200 bg-white p-5 space-y-2">
-              <h3 className="font-semibold text-[#1b2430]">Operational Alerts &amp; Reminders</h3>
-              <ul className="list-disc pl-5 text-sm text-slate-700 space-y-1">
+            <section className="rounded-xl border border-[#ef4048]/40 border-l-4 border-l-[#ef4048] bg-white p-5 space-y-2">
+              <h3 className="font-display font-semibold text-[#232527]">Operational Alerts &amp; Reminders</h3>
+              <ul className="list-disc pl-5 text-sm text-[#232527]/85 space-y-1">
                 {managerDash.alerts.map((a, idx) => (
                   <li key={`${a.kind}-${idx}`}>{a.message}</li>
                 ))}
@@ -289,30 +394,30 @@ export function PortalDashboard({
             && !proposals.some((other) => other.service_order_id === proposal.service_order_id && other.revision_no > proposal.revision_no)
             && (proposal.manager_status === 'APPROVED' || (proposal.manager_status === 'PENDING' && booking?.serviceType === 'GENERAL'));
         }).map((proposal) =>
-          <section key={proposal.id} className="rounded-xl border border-amber-200 bg-white p-5">
-            <h3 className="font-semibold">Repair proposal awaiting your decision</h3>
-            <p className="mt-2 text-sm">Estimated total: {proposal.estimated_total}</p>
-            <p className="mt-1 text-sm">Estimated repair duration: {proposal.estimated_days} days</p>
-            <ul className="mt-2 list-disc pl-5 text-sm">
+          <section key={proposal.id} className="rounded-xl border border-[#00aae7]/50 border-l-4 border-l-[#00aae7] bg-white p-5">
+            <h3 className="font-display font-semibold text-[#232527]">Repair proposal awaiting your decision</h3>
+            <p className="mt-2 text-sm text-[#232527]">Estimated total: <span className="font-mono font-semibold">{proposal.estimated_total}</span></p>
+            <p className="mt-1 text-sm text-[#8c8c8c]">Estimated repair duration: {proposal.estimated_days} days</p>
+            <ul className="mt-2 list-disc pl-5 text-sm text-[#232527]/85">
               {proposal.items.map((item, index) => {
                 if (!item || typeof item !== 'object' || !('description' in item)) return null;
                 return <li key={index}>{String(item.description)}</li>;
               })}
             </ul>
             {proposal.suggested_parts.length > 0 && (
-              <p className="mt-2 text-sm">Suggested parts: {proposal.suggested_parts.join(', ')}</p>
+              <p className="mt-2 text-sm text-[#8c8c8c]">Suggested parts: {proposal.suggested_parts.join(', ')}</p>
             )}
-            {decisionError && <p role="alert" className="mt-2 text-sm text-red-700">{decisionError}</p>}
-            <div className="mt-3 flex gap-2">
-              <button type="button" disabled={pendingDecision} onClick={() => void decide(proposal.id, 'APPROVED')} className="rounded bg-[#007fb2] px-3 py-2 text-sm text-white">Approve</button>
-              <button type="button" disabled={pendingDecision} onClick={() => void decide(proposal.id, 'REJECTED')} className="rounded border border-red-300 px-3 py-2 text-sm text-red-700">Reject</button>
+            {decisionError && <p role="alert" className="mt-2 text-sm text-[#ef4048]">{decisionError}</p>}
+            <div className="mt-4 flex gap-2.5">
+              <button type="button" disabled={pendingDecision} onClick={() => void decide(proposal.id, 'APPROVED')} className="rounded-md bg-[#0d416b] hover:bg-[#232527] px-4 py-2 text-sm font-medium text-white transition-colors cursor-pointer">Approve</button>
+              <button type="button" disabled={pendingDecision} onClick={() => void decide(proposal.id, 'REJECTED')} className="rounded-md border border-[#ef4048] px-4 py-2 text-sm font-medium text-[#ef4048] hover:bg-[#ef4048]/10 transition-colors cursor-pointer">Reject</button>
             </div>
           </section>)}
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <h3 className="font-semibold">Notifications</h3>
-          {notificationError ? <p role="alert" className="mt-2 text-sm text-red-700">{notificationError}</p> :
-            notifications.length ? <ul className="mt-2 space-y-2 text-sm text-slate-600">{notifications.map((item) => <li key={item.booking_id}>{item.message}</li>)}</ul> :
-              <p className="mt-2 text-sm text-slate-500">No notifications.</p>}
+        <section className="rounded-xl border border-[#b7b2b3]/60 bg-white p-5">
+          <h3 className="font-display font-semibold text-[#232527]">Notifications</h3>
+          {notificationError ? <p role="alert" className="mt-2 text-sm text-[#ef4048]">{notificationError}</p> :
+            notifications.length ? <ul className="mt-2 space-y-2 text-sm text-[#232527]/80">{notifications.map((item) => <li key={item.booking_id}>{item.message}</li>)}</ul> :
+              <p className="mt-2 text-sm text-[#8c8c8c]">No notifications.</p>}
         </section>
       </>}
     </div>
