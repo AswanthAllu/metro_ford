@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bot, Loader2, MessageSquarePlus, Send, Wrench } from 'lucide-react';
+import { Bot, CircleUserRound, Loader2, MessageSquarePlus, Send, Sparkles, Wrench } from 'lucide-react';
 import { DealerDatabase, UserRole } from '../types/dealer';
 import { AiRepairAnalysisDto, ChatMessageDto, ChatSessionDto, dealerApi } from '../services/api';
 import { formatDateTimeLocal } from '../services/dealerStore';
@@ -253,15 +253,21 @@ export function AssistantView({
   if (!isBookingAssistant) {
     return (
       <div className="space-y-6">
-        <div className="rounded-xl border border-[#b7b2b3]/60 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#b7b2b3]/40 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="font-['Outfit'] text-lg font-semibold text-[#0D416B]">
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-white">
+                <Bot className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0d416b]">AI workshop tools</p>
+              <h2 className="mt-1 font-display text-lg font-semibold text-[#0d416b]">
                 Service Manager AI – Inspection & Repair Analysis
               </h2>
-              <p className="text-sm text-[#232527]/80">
+              <p className="mt-1 text-sm text-[#232527]/70">
                 Analyzes persisted vehicle inspections against warehouse parts & pricing to prepare structured repair proposals.
               </p>
+              </div>
             </div>
             <div className="flex items-center gap-3">
               <select
@@ -436,33 +442,50 @@ export function AssistantView({
         )}
 
         {/* Interactive Service Manager AI Chat */}
-        <div className="rounded-xl border border-[#b7b2b3]/60 bg-white shadow-xs overflow-hidden">
-          <div className="border-b border-[#b7b2b3]/30 bg-[#f5f6f7] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-['Outfit'] text-sm font-semibold text-[#0D416B]">
+        <div className="overflow-hidden rounded-2xl border border-[#b7b2b3]/40 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#b7b2b3]/30 bg-white px-5 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-white">
+                <Bot className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0d416b]">Workshop advisor</p>
+              <h3 className="font-display text-base font-semibold text-[#232527]">
                 Workshop Advisor AI Chat (Diagnostics, Work Distribution & Parts Reservation)
               </h3>
-              <p className="text-xs text-[#8c8c8c]">
+              <p className="mt-0.5 text-xs text-[#232527]/65">
                 Ask about further inspections, feed new diagnostic results, balance technicians across checked-in vehicles, or reserve/release spare parts.
               </p>
+              </div>
             </div>
           </div>
-          <div className="max-h-80 overflow-y-auto p-4 space-y-3 bg-white">
+          <div className="max-h-96 min-h-64 overflow-y-auto bg-[#f5f6f7]/70 p-4 sm:p-5 space-y-4">
             {smChatMessages.length === 0 ? (
-              <div className="text-xs text-[#8c8c8c] py-4 text-center">
-                Try: <em>&ldquo;What further checks are needed on {selectedSr ? (db.vehicles.find((v) => v.id === selectedSr.vehicleId)?.registrationNumber ?? 'this vehicle') : 'checked-in vehicles'}? Suggest repair duration, technician allocation across all checked-in vehicles, and reserve required parts.&rdquo;</em>
+              <div className="mx-auto flex max-w-xl flex-col items-center py-8 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#0d416b] shadow-sm">
+                  <Sparkles className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="mt-3 text-sm font-semibold text-[#232527]">How can I help with the workshop?</p>
+                <p className="mt-1 text-xs leading-5 text-[#232527]/65">
+                  Try: “What further checks are needed on {selectedSr ? (db.vehicles.find((v) => v.id === selectedSr.vehicleId)?.registrationNumber ?? 'this vehicle') : 'checked-in vehicles'}?”
+                </p>
               </div>
             ) : (
               smChatMessages.map((m, idx) => (
                 <div
                   key={idx}
-                  className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  className={`flex items-end gap-2 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
+                  {m.role === 'assistant' && (
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0d416b] text-white">
+                      <Bot className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  )}
                   <div
-                    className={`max-w-[85%] rounded-xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 whitespace-pre-wrap break-words shadow-sm ${
                       m.role === 'user'
-                        ? 'bg-[#0D416B] text-white'
-                        : 'bg-[#f5f6f7] text-[#232527] border border-[#b7b2b3]/60'
+                        ? 'rounded-br-md bg-[#0d416b] text-white'
+                        : 'rounded-bl-md border border-[#b7b2b3]/35 bg-white text-[#232527]'
                     }`}
                   >
                     {m.content}
@@ -477,21 +500,21 @@ export function AssistantView({
               </div>
             )}
           </div>
-          <form onSubmit={(e) => void handleSendSmChat(e)} className="border-t border-[#b7b2b3]/60 p-3 flex gap-2 bg-[#f5f6f7]">
+          <form onSubmit={(e) => void handleSendSmChat(e)} className="flex gap-2 border-t border-[#b7b2b3]/30 bg-white p-3 sm:p-4">
             <input
               type="text"
               value={smChatInput}
               onChange={(e) => setSmChatInput(e.target.value)}
               placeholder="Feed diagnostic results, ask for work distribution, or reserve/release parts..."
-              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#232527]"
+              className="min-w-0 flex-1 rounded-xl border border-[#b7b2b3]/60 bg-[#f5f6f7] px-4 py-3 text-sm text-[#232527] focus:bg-white"
             />
             <button
               type="submit"
               disabled={smChatBusy || !smChatInput.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d416b] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
+              aria-label={smChatBusy ? 'Sending message' : 'Send message'}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
             >
-              <Send className="h-4 w-4" />
-              Send
+              {smChatBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </button>
           </form>
         </div>
@@ -500,37 +523,42 @@ export function AssistantView({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-      <div className="rounded-xl border border-[#b7b2b3]/60 bg-white p-4 shadow-xs flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-['Outfit'] text-sm font-semibold text-[#0D416B]">My Chat Sessions</h2>
+    <div className="grid min-w-0 gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="flex max-h-64 min-w-0 flex-col gap-3 rounded-2xl border border-[#b7b2b3]/40 bg-white p-4 shadow-sm lg:max-h-[680px]">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0d416b]">Booking support</p>
+            <h2 className="mt-1 font-display text-base font-semibold text-[#232527]">Conversations</h2>
+          </div>
           <button
             type="button"
             onClick={() => void handleNewSession()}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#0d416b] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#232527]"
+            aria-label="Start new conversation"
+            title="Start new conversation"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0d416b] text-white transition-colors hover:bg-[#232527]"
           >
-            <MessageSquarePlus className="h-3.5 w-3.5" />
-            New
+            <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         {loadingSessions ? (
-          <div className="py-6 text-center text-xs text-[#8c8c8c]">Loading sessions…</div>
+          <div role="status" className="py-6 text-center text-xs text-[#8c8c8c]">Loading conversations…</div>
         ) : sessions.length === 0 ? (
-          <div className="py-6 text-center text-xs text-[#8c8c8c]">
-            No sessions yet. Start a conversation below.
+          <div className="rounded-xl bg-[#f5f6f7] px-3 py-5 text-center text-xs leading-5 text-[#232527]/65">
+            No conversations yet. Send a message to start one.
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="min-h-0 space-y-1.5 overflow-y-auto">
             {sessions.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => onSelectSession(s.id)}
-                className={`w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
+                aria-pressed={s.id === effectiveSessionId}
+                className={`w-full truncate rounded-xl px-3 py-3 text-left text-sm font-medium transition ${
                   s.id === effectiveSessionId
-                    ? 'bg-[#0d416b]/10 text-[#0D416B] border border-[#0d416b]/30'
-                    : 'text-[#232527]/80 hover:bg-[#00aae7]/8'
+                    ? 'border border-[#0d416b]/20 bg-[#0d416b]/10 text-[#0d416b]'
+                    : 'border border-transparent text-[#232527]/75 hover:bg-[#f5f6f7]'
                 }`}
               >
                 {s.title || 'Service Inquiry'}
@@ -538,80 +566,132 @@ export function AssistantView({
             ))}
           </div>
         )}
-      </div>
+      </aside>
 
-      <div className="flex h-[560px] flex-col rounded-xl border border-[#b7b2b3]/60 bg-white shadow-xs">
-        <div className="border-b border-[#b7b2b3]/60 px-5 py-3.5 flex items-center justify-between">
-          <div>
-            <h3 className="font-['Outfit'] text-base font-semibold text-[#0D416B]">
-              Metro Ford AI Booking Assistant (Alex)
+      <section aria-label="Booking assistant chat" className="flex h-[min(72vh,720px)] min-h-[480px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#b7b2b3]/40 bg-white shadow-sm">
+        <div className="flex items-center gap-3 border-b border-[#b7b2b3]/30 px-4 py-4 sm:px-5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-white shadow-sm">
+            <Bot className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0d416b]">Metro Ford Service</p>
+            <h3 className="font-display text-base font-semibold text-[#232527]">
+              Booking assistant <span className="font-normal text-[#232527]/65">· Alex</span>
             </h3>
-            <p className="text-xs text-[#8c8c8c]">
-              Checks live 3-day capacity & warehouse parts availability via backend tools
-            </p>
+            <p className="text-xs text-[#232527]/65">Booking availability, service questions, and repair parts</p>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 space-y-5 overflow-y-auto bg-[#f5f6f7]/70 p-4 sm:p-6">
           {loadingMessages ? (
-            <div className="py-12 text-center text-sm text-[#8c8c8c]">Loading messages…</div>
+            <div role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-[#232527]/65">
+              <Loader2 className="h-4 w-4 animate-spin text-[#0d416b]" />
+              Loading conversation…
+            </div>
           ) : messages.length === 0 ? (
-            <div className="py-12 text-center text-sm text-[#8c8c8c]">
-              Ask Alex about booking availability, general servicing, or repair parts status.
+            <div className="mx-auto flex max-w-md flex-col items-center py-8 text-center sm:py-14">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#0d416b] shadow-sm">
+                <Sparkles className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <h4 className="mt-4 font-display text-lg font-semibold text-[#232527]">How can I help you today?</h4>
+              <p className="mt-1 text-sm leading-6 text-[#232527]/65">
+                Ask about your bookings, service availability, or parts for a repair.
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {['Help me book a service', 'Check my bookings', 'Ask about repair parts'].map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => setPrompt(suggestion)}
+                    className="rounded-full border border-[#0d416b]/20 bg-white px-3 py-2 text-xs font-medium text-[#0d416b] transition-colors hover:border-[#0d416b]/50 hover:bg-[#0d416b]/5"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
             </div>
           ) : (
             messages.map((m) => (
               <div
                 key={m.id}
-                className={`flex flex-col ${m.sender_type === 'CUSTOMER' ? 'items-end' : 'items-start'}`}
+                className={`flex items-end gap-2.5 ${m.sender_type === 'CUSTOMER' ? 'justify-end' : 'justify-start'}`}
               >
+                {m.sender_type !== 'CUSTOMER' && (
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0d416b] text-white">
+                    <Bot className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                )}
                 <div
-                  className={`max-w-[80%] rounded-xl px-4 py-2.5 text-sm ${
+                  className={`max-w-[min(85%,42rem)] rounded-2xl px-4 py-3 shadow-sm ${
                     m.sender_type === 'CUSTOMER'
-                      ? 'bg-[#0d416b] text-white'
-                      : 'border border-[#b7b2b3]/60 bg-[#f5f6f7] text-[#232527]'
+                      ? 'rounded-br-md bg-[#0d416b] text-white'
+                      : 'rounded-bl-md border border-[#b7b2b3]/35 bg-white text-[#232527]'
                   }`}
                 >
-                  {m.agent_name && (
-                    <div className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0d416b]">
-                      {m.agent_name}
-                    </div>
-                  )}
-                  <div className="whitespace-pre-wrap">{m.message_text}</div>
+                  <div className={`mb-1.5 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] ${
+                    m.sender_type === 'CUSTOMER' ? 'text-white/70' : 'text-[#0d416b]'
+                  }`}>
+                    {m.sender_type === 'CUSTOMER' ? (
+                      <><CircleUserRound className="h-3.5 w-3.5" aria-hidden="true" /> You</>
+                    ) : (
+                      <><Bot className="h-3.5 w-3.5" aria-hidden="true" /> {m.agent_name || 'Alex'}</>
+                    )}
+                    <span className="font-normal normal-case tracking-normal opacity-75">
+                      {formatDateTimeLocal(m.created_at)}
+                    </span>
+                  </div>
+                  <div className="whitespace-pre-wrap break-words text-sm leading-6">
+                    {m.message_text}
+                  </div>
                 </div>
-                <span className="mt-1 text-[10px] text-[#8c8c8c]">
-                  {formatDateTimeLocal(m.created_at)}
-                </span>
+                {m.sender_type === 'CUSTOMER' && (
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#232527] text-white">
+                    <CircleUserRound className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                )}
               </div>
             ))
+          )}
+          {sending && (
+            <div role="status" className="flex items-end gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0d416b] text-white">
+                <Bot className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-[#b7b2b3]/35 bg-white px-4 py-3 text-sm text-[#232527]/65 shadow-sm">
+                <Loader2 className="h-4 w-4 animate-spin text-[#0d416b]" />
+                Alex is typing…
+              </div>
+            </div>
           )}
           <div ref={messagesEndRef} />
         </div>
 
         {chatError && (
-          <div className="mx-5 mb-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          <div role="alert" className="mx-4 mb-2 rounded-lg border border-[#ef4048]/30 bg-[#ef4048]/10 px-3 py-2 text-xs text-[#ef4048] sm:mx-5">
             {chatError}
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSendCustomerMessage(e)} className="border-t border-[#b7b2b3]/60 p-4 flex gap-2">
+        <form onSubmit={(e) => void handleSendCustomerMessage(e)} className="flex gap-2 border-t border-[#b7b2b3]/30 bg-white p-3 sm:p-4">
           <input
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ask about available slots or service booking..."
-            className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-[#0d416b] focus:outline-none"
+            aria-label="Message Alex"
+            className="min-w-0 flex-1 rounded-xl border border-[#b7b2b3]/60 bg-[#f5f6f7] px-4 py-3 text-sm focus:bg-white"
           />
           <button
             type="submit"
             disabled={sending || !prompt.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d416b] px-4 py-2 text-sm font-medium text-white hover:bg-[#232527] disabled:opacity-50"
+            aria-label={sending ? 'Sending message' : 'Send message'}
+            title="Send message"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d416b] text-white transition-colors hover:bg-[#232527] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            Send
           </button>
         </form>
-      </div>
+      </section>
     </div>
   );
 }

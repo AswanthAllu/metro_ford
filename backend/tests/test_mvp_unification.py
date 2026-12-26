@@ -257,6 +257,26 @@ def test_chat_session_messages_passes_prior_history_to_booking_agent() -> None:
 
         def fake_respond(self, *, customer_id: str | None = None, message_text: str, history=None, **kwargs):
             captured_histories.append(history)
+            if message_text == "confirm this booking":
+                vehicle = session.scalar(select(Vehicle).where(Vehicle.customer_id == cust.id))
+                service_type = session.scalar(select(ServiceType).where(ServiceType.category == "SERVICE"))
+                assert vehicle is not None and service_type is not None
+                session.add(
+                    Booking(
+                        id=uuid4(),
+                        customer_id=cust.id,
+                        vehicle_id=vehicle.id,
+                        service_type_id=service_type.id,
+                        booking_date=datetime.now() + timedelta(days=3),
+                        customer_concern="AI booking confirmation test",
+                        status="CONFIRMED",
+                        duration_days=1,
+                        source="AI_ASSISTANT",
+                        booking_number=f"BK-TEST-{uuid4().hex[:8].upper()}",
+                    )
+                )
+                session.commit()
+                return "Your service booking has been confirmed."
             return f"Reply to: {message_text}"
 
         with patch("app.agents.booking_agent.BookingAgent.respond", new=fake_respond):
@@ -264,6 +284,12 @@ def test_chat_session_messages_passes_prior_history_to_booking_agent() -> None:
             assert r1.status_code == 201
             r2 = client.post(f"/api/chat/sessions/{sid}/messages", headers=headers, json={"message_text": "ap39675676"})
             assert r2.status_code == 201
+            r3 = client.post(f"/api/chat/sessions/{sid}/messages", headers=headers, json={"message_text": "confirm this booking"})
+            assert r3.status_code == 201
+            assert r3.json()[1]["message_text"] == "Your service booking has been confirmed. ✅"
+            history_res = client.get(f"/api/chat/sessions/{sid}/messages", headers=headers)
+            assert history_res.status_code == 200
+            assert history_res.json()[-1]["message_text"].endswith("✅")
 
         assert captured_histories[0] == []
         assert len(captured_histories[1] or []) == 2

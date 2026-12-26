@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.agents.booking_agent import BookingAgent
 from app.config import Settings, get_settings
 from app.core.permissions import AuthenticatedActor, get_current_actor, require_permission
-from app.db.models import ChatMessage, ChatSession, StaffChatMessage, User
+from app.db.models import Booking, ChatMessage, ChatSession, StaffChatMessage, User
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -141,6 +141,19 @@ def send_chat_message(
     settings: Settings = Depends(get_settings),
 ) -> list[ChatMessageResponse]:
     _get_owned_session(session, session_id, actor)
+    is_customer = actor.account_type == "CUSTOMER"
+    existing_booking_ids = (
+        set(
+            session.scalars(
+                select(Booking.id).where(
+                    Booking.customer_id == actor.id,
+                    Booking.source == "AI_ASSISTANT",
+                )
+            ).all()
+        )
+        if is_customer
+        else set()
+    )
     prior_msgs = session.scalars(
         select(ChatMessage)
         .where(ChatMessage.session_id == session_id)
@@ -171,6 +184,18 @@ def send_chat_message(
         is_staff_desk=not is_cust,
         staff_name=actor.full_name,
     )
+    if is_customer:
+        created_booking = session.scalar(
+            select(Booking.id)
+            .where(
+                Booking.customer_id == actor.id,
+                Booking.source == "AI_ASSISTANT",
+                Booking.id.not_in(existing_booking_ids),
+            )
+            .limit(1)
+        )
+        if created_booking is not None:
+            reply_text = f"{reply_text.rstrip()} ✅"
     ai_msg = ChatMessage(
         session_id=session_id,
         sender_type="AI",
