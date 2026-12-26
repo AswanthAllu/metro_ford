@@ -573,3 +573,145 @@ class ServiceManagerTools:
             "required_skill": skill,
             "status": task.status,
         }
+
+    def reserve_parts_for_order(
+        self,
+        service_order_id: str,
+        part_number: str,
+        quantity: int = 1,
+        reserved_by_user_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Reserve warehouse stock for a service order by part_number (checking model compatibility)."""
+        if quantity <= 0:
+            return {"ok": False, "error": "Quantity must be positive."}
+        so = self._session.get(ServiceOrder, UUID(service_order_id))
+        if so is None:
+            return {"ok": False, "error": "Service order not found."}
+        part = self._session.scalar(
+            select(Part).where(Part.part_number == part_number.strip().upper())
+        )
+        if part is None:
+            return {"ok": False, "error": f"Part {part_number} not found."}
+
+        booking = self._session.get(Booking, so.booking_id)
+        vehicle = self._session.get(Vehicle, booking.vehicle_id) if booking else None
+        model = self._session.get(VehicleModel, vehicle.vehicle_model_id) if vehicle else None
+        model_code = model.code if model and model.code else None
+        compat = [str(c).lower() for c in (part.compatible_models or [])]
+        if compat and model_code and model_code.lower() not in compat:
+            return {
+                "ok": False,
+                "error": f"Part {part.part_number} is not compatible with {model_code}.",
+            }
+
+        stock = self._session.scalar(
+            select(InventoryStock).where(InventoryStock.part_id == part.id)
+        )
+        available = (stock.on_hand_qty - stock.reserved_qty) if stock else 0
+        if stock is None or available < quantity:
+            return {
+                "ok": False,
+                "error": f"Insufficient available stock for {part.part_number} ({available} available, {quantity} requested).",
+            }
+        stock.reserved_qty += quantity
+        res = PartsReservation(
+            part_id=part.id,
+            service_order_id=so.id,
+            quantity=quantity,
+            status="RESERVED",
+            reserved_by_user_id=UUID(reserved_by_user_id) if reserved_by_user_id else None,
+            created_at=datetime.now(UTC).replace(tzinfo=None),
+        )
+        self._session.add(res)
+        self._session.commit()
+        self._session.refresh(res)
+        return {
+            "ok": True,
+            "reservation_id": str(res.id),
+            "part_number": part.part_number,
+            "quantity_reserved": quantity,
+            "remaining_available": stock.on_hand_qty - stock.reserved_qty,
+        }
+
+    def release_unused_parts_for_order(
+        self,
+        service_order_id: str,
+        part_number: str | None = None,
+    ) -> dict[str, Any]:
+        """Release RESERVED parts back to available warehouse stock if unused."""
+        so = self._session.get(ServiceOrder, UUID(service_order_id))
+        if so is None:
+            return {"ok": False, "error": "Service order not found."}
+        stmt = select(PartsReservation).where(
+            PartsReservation.service_order_id == so.id,
+            PartsReservation.status == "RESERVED",
+        )
+        if part_number and part_number.strip():
+            part = self._session.scalar(
+                select(Part).where(Part.part_number == part_number.strip().upper())
+            )
+            if part is None:
+                return {"ok": False, "error": f"Part {part_number} not found."}
+            stmt = stmt.where(PartsReservation.part_id == part.id)
+
+        rows = self._session.scalars(stmt).all()
+        released_items: list[dict[str, Any]] = []
+        for res in rows:
+            stock = self._session.scalar(
+                select(InventoryStock).where(InventoryStock.part_id == res.part_id)
+            )
+            if stock is not None:
+                stock.reserved_qty = max(0, stock.reserved_qty - res.quantity)
+            res.status = "RELEASED"
+            p = self._session.get(Part, res.part_id)
+            released_items.append(
+                {
+                    "part_number": p.part_number if p else str(res.part_id),
+                    "quantity_released": res.quantity,
+                }
+            )
+        self._session.commit()
+        return {
+            "ok": True,
+            "service_order_id": str(so.id),
+            "released_count": len(released_items),
+            "released_items": released_items,
+        }
+
+    def record_or_update_inspection(
+        self,
+        service_order_id: str,
+        technician_user_id: str,
+        physical_findings: str,
+        diagnostic_observations: str = "",
+        repair_category_id: str = "engine_mechanical",
+        estimated_days: int = 1,
+    ) -> dict[str, Any]:
+        """Persist initial or follow-up inspection/diagnostic findings for a service order."""
+        so = self._session.get(ServiceOrder, UUID(service_order_id))
+        if so is None:
+            return {"ok": False, "error": "Service order not found."}
+        insp = Inspection(
+            service_order_id=so.id,
+            technician_user_id=UUID(technician_user_id),
+            odometer_reading=so.odometer,
+            findings=physical_findings.strip(),
+            observations=diagnostic_observations.strip(),
+            inspection_status="RECORDED",
+            repair_category_id=repair_category_id.strip().lower() or "engine_mechanical",
+            estimated_days=max(1, int(estimated_days)),
+            recommended_part_ids=[],
+            recorded_at=datetime.now(UTC).replace(tzinfo=None),
+        )
+        if so.repair_plan_status == "NOT_REQUIRED":
+            so.repair_plan_status = "PENDING_APPROVAL"
+        self._session.add(insp)
+        self._session.commit()
+        self._session.refresh(insp)
+        return {
+            "ok": True,
+            "inspection_id": str(insp.id),
+            "service_order_id": str(so.id),
+            "repair_category_id": insp.repair_category_id,
+            "estimated_days": insp.estimated_days,
+        }

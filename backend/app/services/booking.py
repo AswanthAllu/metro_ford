@@ -15,12 +15,14 @@ class BookingService:
         vehicle_repo: VehicleRepository,
         gs_capacity: int = 20,
         repair_capacity: int = 5,
-        booking_window_days: int = 3,
+        min_advance_days: int = 3,
+        booking_window_days: int = 7,
     ) -> None:
         self._booking_repo = booking_repo
         self._vehicle_repo = vehicle_repo
         self._gs_capacity = gs_capacity
         self._repair_capacity = min(repair_capacity, 5)
+        self._min_advance_days = min_advance_days
         self._booking_window_days = booking_window_days
 
     def get_daily_capacity(
@@ -49,11 +51,17 @@ class BookingService:
 
     def validate_booking_window(self, target_date: date) -> None:
         today = date.today()
+        min_date = today + timedelta(days=self._min_advance_days)
         max_date = today + timedelta(days=self._booking_window_days)
         if target_date < today:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Cannot book a service date in the past.",
+            )
+        if target_date < min_date:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Bookings must be scheduled at least {self._min_advance_days} days in advance (earliest: {min_date.isoformat()}).",
             )
         if target_date > max_date:
             raise HTTPException(
@@ -65,9 +73,10 @@ class BookingService:
         self, start_date: date, category: str, duration_days: int = 1
     ) -> list[str]:
         today = date.today()
+        min_date = today + timedelta(days=self._min_advance_days)
         max_date = today + timedelta(days=self._booking_window_days)
         suggestions: list[str] = []
-        cursor = today
+        cursor = min_date
         while cursor <= max_date:
             if cursor != start_date and self._has_consecutive_capacity(cursor, category, duration_days):
                 suggestions.append(cursor.isoformat())

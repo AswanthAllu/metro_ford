@@ -91,6 +91,8 @@ export function WorkshopView({
   onOpenAssistantWithContext,
 }: WorkshopViewProps) {
   const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'PENDING_APPROVAL' | 'COMPLETED'>('ACTIVE');
+  const [dateFilter, setDateFilter] = useState<string>('ALL');
+  const [releasedOrderIds, setReleasedOrderIds] = useState<Record<string, boolean>>({});
   const [reworkDraft, setReworkDraft] = useState<Record<string, string>>({});
   const [suggestions, setSuggestions] = useState<Array<{
     taskId: string;
@@ -108,8 +110,13 @@ export function WorkshopView({
     }
   }, [role, db.serviceTasks.length]);
 
+  const uniqueCheckInDates = Array.from(
+    new Set(db.serviceRecords.map((sr) => sr.checkInAt.slice(0, 10)).filter(Boolean)),
+  ).sort((a, b) => b.localeCompare(a));
+
   const records = db.serviceRecords
     .filter((sr) => {
+      if (dateFilter !== 'ALL' && !sr.checkInAt.startsWith(dateFilter)) return false;
       if (statusFilter === 'PENDING_APPROVAL') return role === 'TECHNICIAN'
         ? db.serviceTasks.some((task) => task.serviceRecordId === sr.id && task.technicianId === currentUserId && task.status === 'PENDING_APPROVAL')
         : sr.repairPlanStatus === 'PENDING_APPROVAL';
@@ -117,6 +124,15 @@ export function WorkshopView({
       return sr.status !== 'COMPLETED';
     })
     .sort((a, b) => b.checkInAt.localeCompare(a.checkInAt));
+
+  const generalRecords = records.filter((sr) => {
+    const bk = db.bookings.find((b) => b.id === sr.bookingId);
+    return bk?.serviceType !== 'REPAIR';
+  });
+  const repairRecords = records.filter((sr) => {
+    const bk = db.bookings.find((b) => b.id === sr.bookingId);
+    return bk?.serviceType === 'REPAIR';
+  });
 
   const activeSr =
     (selectedServiceRecordId ? db.serviceRecords.find((s) => s.id === selectedServiceRecordId) : undefined) ??
@@ -248,41 +264,119 @@ export function WorkshopView({
           ))}
         </div>
 
-        <div className="overflow-y-auto divide-y divide-slate-100">
+        <div className="px-3 py-2 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-slate-500">Check-In Date</span>
+          <select
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-md"
+          >
+            <option value="ALL">All Dates ({db.serviceRecords.length})</option>
+            {uniqueCheckInDates.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="overflow-y-auto divide-y divide-slate-200">
           {records.length === 0 ? (
             <div className="p-6 text-center text-[13.5px] text-slate-500">No service records in this queue.</div>
           ) : (
-            records.map((sr) => {
-              const veh = db.vehicles.find((v) => v.id === sr.vehicleId);
-              const bk = db.bookings.find((b) => b.id === sr.bookingId);
-              const isSelected = activeSr?.id === sr.id;
-              return (
-                <button
-                  key={sr.id}
-                  type="button"
-                  onClick={() => onSelectServiceRecord(sr.id)}
-                  className={`w-full text-left px-4 py-3.5 transition-colors ${
-                    isSelected ? 'bg-[#e6f6fc]' : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-[13.5px]">
-                    <span className={`font-mono font-medium ${isSelected ? 'text-[#0077a8]' : 'text-[#1b2430]'}`}>
-                      {bk?.bookingNumber ?? sr.id} · {veh?.registrationNumber}
-                    </span>
-                    <span className={repairPlanTextClass(sr.repairPlanStatus)}>
-                      {sr.repairPlanStatus === 'NOT_REQUIRED'
-                        ? sr.status.replace('_', ' ')
-                        : repairPlanLabel(sr.repairPlanStatus)}
-                    </span>
+            <>
+              <div>
+                <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[#0d416b]">
+                    Repair Check-Ins
+                  </span>
+                  <span className="text-xs font-mono font-semibold text-[#0077a8]">{repairRecords.length}</span>
+                </div>
+                {repairRecords.length === 0 ? (
+                  <div className="px-4 py-3 text-xs text-slate-400">No repair check-ins</div>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {repairRecords.map((sr) => {
+                      const veh = db.vehicles.find((v) => v.id === sr.vehicleId);
+                      const bk = db.bookings.find((b) => b.id === sr.bookingId);
+                      const isSelected = activeSr?.id === sr.id;
+                      return (
+                        <button
+                          key={sr.id}
+                          type="button"
+                          onClick={() => onSelectServiceRecord(sr.id)}
+                          className={`w-full text-left px-4 py-3.5 transition-colors ${
+                            isSelected ? 'bg-[#e6f6fc]' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[13.5px]">
+                            <span className={`font-mono font-medium ${isSelected ? 'text-[#0077a8]' : 'text-[#1b2430]'}`}>
+                              {bk?.bookingNumber ?? sr.id} · {veh?.registrationNumber}
+                            </span>
+                            <span className={repairPlanTextClass(sr.repairPlanStatus)}>
+                              {sr.repairPlanStatus === 'NOT_REQUIRED'
+                                ? sr.status.replace('_', ' ')
+                                : repairPlanLabel(sr.repairPlanStatus)}
+                            </span>
+                          </div>
+                          <p className="text-[13.5px] font-medium text-slate-800 mt-1 line-clamp-1">{sr.reportedConcern}</p>
+                          <p className="text-[12.5px] text-slate-500 mt-0.5">
+                            {formatDateTimeLocal(sr.checkInAt)}
+                            {sr.isServicePlus ? ' · Service Plus' : ''}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
-                  <p className="text-[13.5px] font-medium text-slate-800 mt-1 line-clamp-1">{sr.reportedConcern}</p>
-                  <p className="text-[12.5px] text-slate-500 mt-0.5">
-                    {formatDateTimeLocal(sr.checkInAt)}
-                    {sr.isServicePlus ? ' · Service Plus' : ''}
-                  </p>
-                </button>
-              );
-            })
+                )}
+              </div>
+
+              <div>
+                <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                    General Service Check-Ins
+                  </span>
+                  <span className="text-xs font-mono font-semibold text-slate-600">{generalRecords.length}</span>
+                </div>
+                {generalRecords.length === 0 ? (
+                  <div className="px-4 py-3 text-xs text-slate-400">No general service check-ins</div>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {generalRecords.map((sr) => {
+                      const veh = db.vehicles.find((v) => v.id === sr.vehicleId);
+                      const bk = db.bookings.find((b) => b.id === sr.bookingId);
+                      const isSelected = activeSr?.id === sr.id;
+                      return (
+                        <button
+                          key={sr.id}
+                          type="button"
+                          onClick={() => onSelectServiceRecord(sr.id)}
+                          className={`w-full text-left px-4 py-3.5 transition-colors ${
+                            isSelected ? 'bg-[#e6f6fc]' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[13.5px]">
+                            <span className={`font-mono font-medium ${isSelected ? 'text-[#0077a8]' : 'text-[#1b2430]'}`}>
+                              {bk?.bookingNumber ?? sr.id} · {veh?.registrationNumber}
+                            </span>
+                            <span className={repairPlanTextClass(sr.repairPlanStatus)}>
+                              {sr.repairPlanStatus === 'NOT_REQUIRED'
+                                ? sr.status.replace('_', ' ')
+                                : repairPlanLabel(sr.repairPlanStatus)}
+                            </span>
+                          </div>
+                          <p className="text-[13.5px] font-medium text-slate-800 mt-1 line-clamp-1">{sr.reportedConcern}</p>
+                          <p className="text-[12.5px] text-slate-500 mt-0.5">
+                            {formatDateTimeLocal(sr.checkInAt)}
+                            {sr.isServicePlus ? ' · Service Plus' : ''}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </div>
       </section>
@@ -346,6 +440,41 @@ export function WorkshopView({
                   Intake note: {activeSr.initialNotes}
                 </p>
               )}
+              {(() => {
+                const reservedForOrder = releasedOrderIds[activeSr.id]
+                  ? []
+                  : (db.partsReservations ?? []).filter(
+                      (r) => r.serviceOrderId === activeSr.id && r.status === 'RESERVED',
+                    );
+                if (reservedForOrder.length === 0) return null;
+                return (
+                  <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[13px] text-slate-700">
+                      <span className="font-medium text-[#0d416b]">Reserved Parts:</span>{' '}
+                      {reservedForOrder
+                        .map((r) => {
+                          const pt = db.parts.find((p) => p.id === r.partId);
+                          return `${pt?.partNumber ?? r.partId} ×${r.quantity}`;
+                        })
+                        .join(', ')}
+                    </div>
+                    {(role === 'SERVICE_MANAGER' || role === 'ADMIN') && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await dealerApi.releaseUnusedParts(activeSr.id);
+                          if (res.ok) {
+                            setReleasedOrderIds((prev) => ({ ...prev, [activeSr.id]: true }));
+                          }
+                        }}
+                        className="px-2.5 py-1 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100"
+                      >
+                        Release Unused Parts
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Step 1: Vehicle Inspection (F08) */}
@@ -785,7 +914,9 @@ export function WorkshopView({
               {activeChecklist.length > 0 && (
                 <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-2">
                   <div className="text-xs font-semibold uppercase tracking-wide text-[#0D416B]">
-                    Required General Service Checklist
+                    {activeBooking?.serviceType === 'REPAIR'
+                      ? 'Required Repair QC Checklist'
+                      : 'Required General Service Checklist'}
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {activeChecklist.map((item) => (

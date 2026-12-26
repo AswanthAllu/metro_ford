@@ -42,7 +42,7 @@ export function normalizePhone(phone: string): string {
 
 export function getBookingWindowDates(): string[] {
   const today = formatLocalDateISO(new Date());
-  return [0, 1, 2, 3].map((offset) => addDaysISO(today, offset));
+  return [3, 4, 5, 6, 7].map((offset) => addDaysISO(today, offset));
 }
 
 export function loadDatabase(): DealerDatabase {

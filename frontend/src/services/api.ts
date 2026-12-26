@@ -157,6 +157,24 @@ export const dealerApi = {
       method: 'POST',
     }),
 
+  getServiceManagerAiChat: (): Promise<ApiResult<{ messages: Array<{ role: 'user' | 'assistant'; content: string }> }>> =>
+    apiRequest<{ messages: Array<{ role: 'user' | 'assistant'; content: string }> }>('/api/workshop/ai-chat'),
+
+  serviceManagerAiChat: (payload: {
+    service_order_id?: string;
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  }): Promise<ApiResult<{ reply: string }>> =>
+    apiRequest<{ reply: string }>('/api/workshop/ai-chat', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  releaseUnusedParts: (srId: string, partNumber?: string) =>
+    apiRequest(`/api/workshop/services/${srId}/parts/release`, {
+      method: 'POST',
+      body: JSON.stringify({ part_number: partNumber }),
+    }),
+
   reviseRepairPlan: (
     srId: string,
     payload: { items: Array<{ description: string; category: string; estimated_cost?: number; suggested_part_ids?: string[] }>; estimated_days: number; estimated_total?: number; notes?: string },

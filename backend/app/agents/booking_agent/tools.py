@@ -2,11 +2,12 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.models import Booking, InventoryStock, Part, ServiceOrder, ServiceType, Vehicle, VehicleModel
+from app.core.security import hash_password
+from app.db.models import Booking, Customer, InventoryStock, Part, ServiceOrder, ServiceType, Vehicle, VehicleModel
 from app.repositories.booking import BookingRepository
 from app.repositories.customer import CustomerRepository
 from app.repositories.vehicle import VehicleRepository
@@ -134,19 +135,10 @@ class BookingAgentTools:
         return self._booking_service.get_daily_capacity(target)
 
     def get_alternative_dates(
-        self, start_date: str, category: str = "SERVICE", window_days: int = 3
+        self, start_date: str, category: str = "SERVICE"
     ) -> list[str]:
         base = date.fromisoformat(start_date[:10])
-        available: list[str] = []
-        for offset in range(1, window_days + 1):
-            candidate = base + timedelta(days=offset)
-            cap = self._booking_service.get_daily_capacity(candidate)
-            if category == "SERVICE" and cap["general_service_available"] <= 0:
-                continue
-            if category == "REPAIR" and cap["repair_available"] <= 0:
-                continue
-            available.append(candidate.isoformat())
-        return available
+        return self._booking_service.suggest_alternative_dates(base, category)
 
     def check_parts_availability(self, category: str | None = None) -> list[dict[str, Any]]:
         stmt = select(Part, InventoryStock).join(InventoryStock, InventoryStock.part_id == Part.id)
@@ -181,6 +173,7 @@ class BookingAgentTools:
         )
         return {
             "id": str(booking.id),
+            "booking_number": booking.booking_number,
             "status": booking.status,
             "booking_date": booking.booking_date.isoformat(),
         }
@@ -190,6 +183,7 @@ class BookingAgentTools:
         return [
             {
                 "id": str(b.id),
+                "booking_number": b.booking_number,
                 "vehicle_id": str(b.vehicle_id),
                 "service_type_id": str(b.service_type_id),
                 "booking_date": b.booking_date.isoformat(),
@@ -206,6 +200,7 @@ class BookingAgentTools:
         )
         return {
             "id": str(booking.id),
+            "booking_number": booking.booking_number,
             "vehicle_id": str(booking.vehicle_id),
             "service_type_id": str(booking.service_type_id),
             "booking_date": booking.booking_date.isoformat(),
@@ -251,4 +246,73 @@ class BookingAgentTools:
             "status": so.status,
             "check_in_at": so.check_in_at.isoformat(),
             "completed_at": so.completed_at.isoformat() if so.completed_at else None,
+        }
+
+    def find_or_search_customers(self, query: str) -> list[dict[str, Any]]:
+        """Staff walk-in tool: search customers by name, phone, or email."""
+        q = f"%{query.strip()}%"
+        rows = self._session.scalars(
+            select(Customer)
+            .where(
+                or_(
+                    Customer.name.ilike(q),
+                    Customer.email.ilike(q),
+                    Customer.phone.ilike(q),
+                )
+            )
+            .limit(10)
+        ).all()
+        results: list[dict[str, Any]] = []
+        for c in rows:
+            vehs = self.get_customer_vehicles(str(c.id))
+            results.append(
+                {
+                    "id": str(c.id),
+                    "name": c.name,
+                    "email": c.email,
+                    "phone": c.phone,
+                    "vehicles": vehs,
+                }
+            )
+        return results
+
+    def register_walkin_customer(
+        self,
+        name: str,
+        phone: str,
+        email: str | None = None,
+        address: str | None = None,
+    ) -> dict[str, Any]:
+        """Staff walk-in tool: register a new walk-in customer account."""
+        clean_name = name.strip()
+        clean_phone = phone.strip()
+        clean_email = email.strip().lower() if email and email.strip() else None
+        if clean_email:
+            existing = self._session.scalar(
+                select(Customer).where(Customer.email == clean_email)
+            )
+            if existing is not None:
+                return {
+                    "id": str(existing.id),
+                    "name": existing.name,
+                    "email": existing.email,
+                    "phone": existing.phone,
+                    "already_existed": True,
+                }
+        cust = Customer(
+            name=clean_name,
+            phone=clean_phone,
+            email=clean_email,
+            address=address.strip() if address and address.strip() else None,
+            password_hash=hash_password("Ford@2026!"),
+        )
+        self._session.add(cust)
+        self._session.commit()
+        self._session.refresh(cust)
+        return {
+            "id": str(cust.id),
+            "name": cust.name,
+            "email": cust.email,
+            "phone": cust.phone,
+            "already_existed": False,
         }

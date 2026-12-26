@@ -208,6 +208,13 @@ export async function fetchDealerWorkspace(): Promise<{
       completedAt: t.completed_at ? String(t.completed_at) : undefined,
     })),
     serviceParts: [],
+    partsReservations: ((d.partsReservations ?? []) as Record<string, unknown>[]).map((r) => ({
+      id: String(r.id),
+      serviceOrderId: String(r.service_order_id),
+      partId: String(r.part_id),
+      quantity: Number(r.quantity ?? 1),
+      status: String(r.status ?? 'RESERVED'),
+    })),
     stockMovements: ((d.stockMovements ?? []) as Record<string, unknown>[]).map((m) => ({
       id: String(m.id),
       partId: String(m.part_id),

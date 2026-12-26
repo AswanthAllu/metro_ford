@@ -290,6 +290,7 @@ export interface DealerDatabase {
   serviceRecords: ServiceRecord[];
   serviceTasks: ServiceTask[];
   serviceParts: ServicePartUsage[];
+  partsReservations?: Array<{ id: string; serviceOrderId: string; partId: string; quantity: number; status: string }>;
   stockMovements: StockMovement[];
   chatSessions: ChatSession[];
   chatMessages: ChatMessage[];

@@ -61,7 +61,7 @@ Follow without exception:
 2. One vehicle per specialist technician per day.
 3. No same-day reassignment once started/assigned.
 4. Mandatory skill matching (technician must hold the required specialization).
-5. Multiple repair categories on one vehicle may span multiple working days.
+5. Multiple repair categories on one vehicle may span multiple working days (a single-category repair must be completed in 1 working day).
 6. Daily rotation is permitted on subsequent working days once prior work is completed or carried forward.
 7. Unfinished tasks carry forward to the next working day and continue occupying repair capacity.
 8. Count each vehicle once per day regardless of task count.

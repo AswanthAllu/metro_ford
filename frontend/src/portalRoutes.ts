@@ -26,6 +26,7 @@ const portals: Record<string, Portal> = {
       { id: 'dashboard', label: 'Dashboard' },
       { id: 'customers', label: 'Customers & Vehicles', permission: 'customer.view' },
       { id: 'bookings', label: 'Bookings & Check-in', permission: 'booking.view' },
+      { id: 'assistant', label: 'Booking Assistant', permission: 'assistant.use' },
     ],
   },
   SERVICE_MANAGER: {

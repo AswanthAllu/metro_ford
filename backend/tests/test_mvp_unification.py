@@ -116,17 +116,17 @@ def test_booking_window_capacity_and_multiday_repair() -> None:
             customer_id=cust.id,
             vehicle_id=veh.id,
             service_type_id=gs_type.id,
-            booking_date=datetime.now() + timedelta(days=5),
+            booking_date=datetime.now() + timedelta(days=9),
             customer_concern="Too far",
         )
-        raise AssertionError("Date beyond 3-day window should be rejected")
+        raise AssertionError("Date beyond 7-day window should be rejected")
     except HTTPException as exc:
         assert exc.status_code == 422
 
-    # Day +2: fill 20 GS slots across distinct vehicles, 21st rejected (409)
+    # Day +3: fill 20 GS slots across distinct vehicles, 21st rejected (409)
     all_vehicles = session.scalars(select(Vehicle)).all()
     assert len(all_vehicles) >= 22
-    day2 = datetime.combine(date.today() + timedelta(days=2), datetime.min.time()).replace(hour=10)
+    day2 = datetime.combine(date.today() + timedelta(days=3), datetime.min.time()).replace(hour=10)
     for i in range(20):
         v_i = all_vehicles[i]
         svc.create_booking(
@@ -218,5 +218,101 @@ def test_e2e_auth_workshop_inventory_staff_chat_and_demo_agent() -> None:
         reply = agent.respond(customer_id=str(cust.id), message_text="Check availability")
         assert "[DEMO MODE" in reply
         assert "General Service" in reply
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_chat_session_messages_passes_prior_history_to_booking_agent() -> None:
+    from unittest.mock import patch
+
+    from app.config import get_settings
+
+    session = _make_sqlite_session()
+    seed_database(session)
+    test_settings = Settings(
+        allow_sqlite_fallback=True,
+        database_url="sqlite:///:memory:",
+        jwt_secret_key="test-secret-key-for-mvp-unification-32-chars",
+        _env_file=None,
+    )
+    app.dependency_overrides[get_session] = lambda: session
+    app.dependency_overrides[get_settings] = lambda: test_settings
+    client = TestClient(app)
+
+    try:
+        cust = session.scalars(select(Customer)).first()
+        assert cust is not None and cust.email is not None
+        login_res = client.post(
+            "/api/auth/login",
+            json={"email": cust.email, "password": "Ford@2026!"},
+        )
+        assert login_res.status_code == 200
+        headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
+
+        sess_res = client.post("/api/chat/sessions", headers=headers, json={"title": "Bronco"})
+        assert sess_res.status_code == 201
+        sid = sess_res.json()["id"]
+
+        captured_histories: list[list[dict[str, str]] | None] = []
+
+        def fake_respond(self, *, customer_id: str | None = None, message_text: str, history=None, **kwargs):
+            captured_histories.append(history)
+            return f"Reply to: {message_text}"
+
+        with patch("app.agents.booking_agent.BookingAgent.respond", new=fake_respond):
+            r1 = client.post(f"/api/chat/sessions/{sid}/messages", headers=headers, json={"message_text": "book a service for ford bronco"})
+            assert r1.status_code == 201
+            r2 = client.post(f"/api/chat/sessions/{sid}/messages", headers=headers, json={"message_text": "ap39675676"})
+            assert r2.status_code == 201
+
+        assert captured_histories[0] == []
+        assert len(captured_histories[1] or []) == 2
+        assert captured_histories[1][0] == {"role": "user", "content": "book a service for ford bronco"}
+        assert captured_histories[1][1] == {"role": "assistant", "content": "Reply to: book a service for ford bronco"}
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_service_desk_walkin_booking_agent_chat_and_tools() -> None:
+    from app.agents.booking_agent.tools import BookingAgentTools
+    from app.config import get_settings
+
+    session = _make_sqlite_session()
+    seed_database(session)
+    test_settings = Settings(
+        allow_sqlite_fallback=True,
+        database_url="sqlite:///:memory:",
+        jwt_secret_key="test-secret-key-for-mvp-unification-32-chars",
+        _env_file=None,
+    )
+    app.dependency_overrides[get_session] = lambda: session
+    app.dependency_overrides[get_settings] = lambda: test_settings
+    client = TestClient(app)
+
+    try:
+        desk_login = client.post(
+            "/api/auth/login",
+            json={"identifier": "desk@metroford.com", "password": "Ford@2026!"},
+        )
+        assert desk_login.status_code == 200
+        h_desk = {"Authorization": f"Bearer {desk_login.json()['access_token']}"}
+
+        # Service Desk can open a booking chat session and send messages (DEMO MODE fallback in test)
+        s_res = client.post("/api/chat/sessions", headers=h_desk, json={"title": "Walk-in"})
+        assert s_res.status_code == 201
+        sid = s_res.json()["id"]
+        m_res = client.post(f"/api/chat/sessions/{sid}/messages", headers=h_desk, json={"message_text": "Register walk-in customer"})
+        assert m_res.status_code == 201
+        assert "Walk-In" in m_res.json()[1]["message_text"]
+
+        # Walk-in tools register new customer & search
+        tools = BookingAgentTools(
+            session,
+            test_settings,
+        )
+        created = tools.register_walkin_customer(name="Walkin Guest", phone="+91 99999 88888", email="walkin.guest@example.com")
+        assert created["already_existed"] is False
+        found = tools.find_or_search_customers("walkin.guest@example.com")
+        assert len(found) == 1 and found[0]["name"] == "Walkin Guest"
     finally:
         app.dependency_overrides.clear()

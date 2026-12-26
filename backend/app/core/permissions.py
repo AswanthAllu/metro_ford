@@ -32,9 +32,8 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "reports.view", "audit_logs.view", "assistant.use", "chat.staff",
     ],
     "SERVICE_MANAGER": [
-        "booking.view", "booking.create", "booking.update", "booking.approve", "booking.reject", "booking.cancel",
         "customer.view", "vehicle.view",
-        "workshop.view", "workshop.check_in", "workshop.inspect", "workshop.assign",
+        "workshop.view", "workshop.inspect", "workshop.assign",
         "workshop.approve_repair_plan", "workshop.reject_repair_plan", "workshop.complete",
         "inventory.view", "inventory.view_movements", "reports.view", "assistant.use", "chat.staff",
     ],

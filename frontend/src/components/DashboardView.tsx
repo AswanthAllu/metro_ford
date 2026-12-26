@@ -450,13 +450,15 @@ export function DashboardView({
             <h2 className="font-display text-[15.5px] font-semibold text-[#1b2430] tracking-[-0.01em]">4-Day Live Slot Capacity</h2>
             <p className="text-[13.5px] text-slate-500 mt-0.5">General Service: 20 slots/day · Repair: 5 slots/day (multi-day repairs reserve consecutive days atomically)</p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('bookings')}
-            className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#0077a8] hover:underline whitespace-nowrap shrink-0"
-          >
-            Manage Bookings <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          {!isManager && (
+            <button
+              type="button"
+              onClick={() => onNavigate('bookings')}
+              className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#0077a8] hover:underline whitespace-nowrap shrink-0"
+            >
+              Manage Bookings <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-4">
           {windowDates.map((date) => {

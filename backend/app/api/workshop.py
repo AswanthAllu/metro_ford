@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agents.service_manager_agent import ServiceManagerAgent
+from app.agents.service_manager_agent.tools import ServiceManagerTools
 from app.config import Settings, get_settings
 from app.core.permissions import AuthenticatedActor, require_permission
 from app.core.workshop_access import require_assigned_order, require_assigned_task
@@ -18,6 +19,8 @@ from app.db.models import (
     Approval,
     Booking,
     BookingAllocation,
+    ChatMessage,
+    ChatSession,
     Inspection,
     InventoryStock,
     Part,
@@ -139,23 +142,30 @@ def check_in_service_order(
     session.add(so)
     session.flush()
 
-    if service_type == "GENERAL":
-        default_items = [
+    default_items = (
+        [
             ("oil_change", "Engine Oil Change"),
             ("filter_replacement", "Filter Replacement"),
             ("ac_inspection", "AC Inspection"),
             ("general_inspection", "General Inspection"),
         ]
-        for key, label in default_items:
-            session.add(
-                ServiceChecklist(
-                    service_order_id=so.id,
-                    item_key=key,
-                    label=label,
-                    is_required=True,
-                    status="PENDING",
-                )
+        if service_type == "GENERAL"
+        else [
+            ("fault_verification", "Fault Verification & Root Cause Check"),
+            ("torque_fastener_check", "Torque & Fastener Safety Check"),
+            ("road_test", "Post-Repair Road Test & Final QC"),
+        ]
+    )
+    for key, label in default_items:
+        session.add(
+            ServiceChecklist(
+                service_order_id=so.id,
+                item_key=key,
+                label=label,
+                is_required=True,
+                status="PENDING",
             )
+        )
 
     session.commit()
     session.refresh(so)
@@ -305,9 +315,23 @@ def run_ai_repair_analysis(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
+    so = session.get(ServiceOrder, sr_id)
+    if so is None:
+        raise HTTPException(status_code=404, detail="Service order not found.")
+
+    vehicle_label = "Ford Vehicle"
+    booking = session.get(Booking, so.booking_id)
+    if booking is not None:
+        vehicle = session.get(Vehicle, booking.vehicle_id)
+        if vehicle is not None:
+            vm = session.get(VehicleModel, vehicle.vehicle_model_id)
+            model_name = vm.model_name if vm is not None else "Ford"
+            year = vehicle.manufacturing_year or 2024
+            vehicle_label = f"{year} {model_name} ({vehicle.registration_number})"
+
     plan = ServiceManagerAgent(session, settings).analyze_inspection(
         service_order_id=str(sr_id),
-        vehicle_label="Ford Vehicle",
+        vehicle_label=vehicle_label,
     )
     if plan is None:
         raise HTTPException(
@@ -315,6 +339,138 @@ def run_ai_repair_analysis(
             detail="Record an inspection before running AI analysis.",
         )
     return {"data": plan}
+
+
+@router.get("/ai-chat")
+def get_service_manager_ai_chat(
+    actor: AuthenticatedActor = Depends(require_permission("workshop.inspect")),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    chat_session = session.scalar(
+        select(ChatSession).where(
+            ChatSession.owner_user_id == actor.id,
+            ChatSession.title == "Service Manager AI Advisor",
+        )
+    )
+    if chat_session is None:
+        return {"data": {"messages": []}}
+    rows = session.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.session_id == chat_session.id)
+        .order_by(ChatMessage.created_at.asc())
+    ).all()
+    return {
+        "data": {
+            "messages": [
+                {
+                    "role": "assistant" if m.sender_type == "AI" else "user",
+                    "content": m.message_text,
+                }
+                for m in rows
+            ]
+        }
+    }
+
+
+@router.post("/ai-chat")
+def service_manager_ai_chat(
+    payload: dict[str, Any] = Body(...),
+    actor: AuthenticatedActor = Depends(require_permission("workshop.inspect")),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    messages = list(payload.get("messages") or [])
+    if not messages:
+        raise HTTPException(status_code=422, detail="messages must not be empty.")
+    last_text = str(messages[-1].get("content") or "").strip()
+    if not last_text:
+        raise HTTPException(status_code=422, detail="Last message content is required.")
+
+    chat_session = session.scalar(
+        select(ChatSession).where(
+            ChatSession.owner_user_id == actor.id,
+            ChatSession.title == "Service Manager AI Advisor",
+        )
+    )
+    if chat_session is None:
+        chat_session = ChatSession(
+            owner_customer_id=None,
+            owner_user_id=actor.id,
+            title="Service Manager AI Advisor",
+        )
+        session.add(chat_session)
+        session.commit()
+        session.refresh(chat_session)
+
+    prior_rows = session.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.session_id == chat_session.id)
+        .order_by(ChatMessage.created_at.asc())
+    ).all()
+    history = (
+        [
+            {
+                "role": "assistant" if m.sender_type == "AI" else "user",
+                "content": m.message_text,
+            }
+            for m in prior_rows
+        ]
+        if prior_rows
+        else [
+            {"role": str(m.get("role") or "user"), "content": str(m.get("content") or "")}
+            for m in messages[:-1]
+        ]
+    )
+
+    sr_id = str(payload.get("service_order_id") or "").strip() or None
+    reply = ServiceManagerAgent(session, settings).respond(
+        message_text=last_text,
+        history=history,
+        service_order_id=sr_id,
+        manager_user_id=str(actor.id),
+    )
+
+    if not reply.startswith("[Vertex AI error:"):
+        now = _now_naive()
+        session.add(
+            ChatMessage(
+                session_id=chat_session.id,
+                sender_type="STAFF",
+                sender_id=actor.id,
+                agent_name=None,
+                message_text=last_text,
+                created_at=now,
+            )
+        )
+        session.add(
+            ChatMessage(
+                session_id=chat_session.id,
+                sender_type="AI",
+                sender_id=None,
+                agent_name="SERVICE_MANAGER_ADVISOR",
+                message_text=reply,
+                created_at=now,
+            )
+        )
+        session.commit()
+
+    return {"data": {"reply": reply}}
+
+
+@router.post("/services/{sr_id}/parts/release")
+def release_service_order_parts(
+    sr_id: UUID,
+    payload: dict[str, Any] = Body(default={}),
+    _actor: AuthenticatedActor = Depends(require_permission("workshop.assign")),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    res = ServiceManagerTools(session).release_unused_parts_for_order(
+        str(sr_id),
+        payload.get("part_number"),
+    )
+    if not res.get("ok"):
+        raise HTTPException(status_code=404, detail=res.get("error", "Release failed."))
+    return {"data": res}
 
 
 @router.post("/services/{sr_id}/repair-plan/revise", status_code=status.HTTP_201_CREATED)
@@ -1092,6 +1248,21 @@ def complete_service_order(
     booking = session.get(Booking, so.booking_id)
     if booking is not None:
         booking.status = "COMPLETED"
+
+    # Free any unused RESERVED parts back to available warehouse stock
+    unused_reservations = session.scalars(
+        select(PartsReservation).where(
+            PartsReservation.service_order_id == sr_id,
+            PartsReservation.status == "RESERVED",
+        )
+    ).all()
+    for res in unused_reservations:
+        stock = session.scalar(
+            select(InventoryStock).where(InventoryStock.part_id == res.part_id)
+        )
+        if stock is not None:
+            stock.reserved_qty = max(0, stock.reserved_qty - res.quantity)
+        res.status = "RELEASED"
 
     session.commit()
     session.refresh(so)

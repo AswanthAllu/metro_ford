@@ -7,10 +7,9 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.agents.booking_agent import BookingAgent
-from app.api.customers import get_current_customer
 from app.config import Settings, get_settings
-from app.core.permissions import AuthenticatedActor, require_permission
-from app.db.models import ChatMessage, ChatSession, Customer, StaffChatMessage, User
+from app.core.permissions import AuthenticatedActor, get_current_actor, require_permission
+from app.db.models import ChatMessage, ChatSession, StaffChatMessage, User
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -43,8 +42,19 @@ class ChatMessageResponse(BaseModel):
     created_at: datetime
 
 
+def _get_booking_chat_actor(
+    actor: AuthenticatedActor = Depends(get_current_actor),
+) -> AuthenticatedActor:
+    if actor.account_type == "CUSTOMER" or actor.role in ("SERVICE_DESK", "ADMIN"):
+        return actor
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Customer or Service Desk role required.",
+    )
+
+
 def _get_owned_session(
-    session: Session, session_id: UUID, customer_id: UUID
+    session: Session, session_id: UUID, actor: AuthenticatedActor
 ) -> ChatSession:
     chat_session = session.get(ChatSession, session_id)
     if chat_session is None:
@@ -52,7 +62,12 @@ def _get_owned_session(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Chat session not found.",
         )
-    if chat_session.owner_customer_id != customer_id:
+    owner_id = (
+        chat_session.owner_customer_id
+        if actor.account_type == "CUSTOMER"
+        else chat_session.owner_user_id
+    )
+    if owner_id != actor.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have access to this chat session.",
@@ -63,12 +78,13 @@ def _get_owned_session(
 @router.post("/sessions", response_model=ChatSessionResponse, status_code=status.HTTP_201_CREATED)
 def create_chat_session(
     payload: CreateSessionRequest,
-    current_customer: Customer = Depends(get_current_customer),
+    actor: AuthenticatedActor = Depends(_get_booking_chat_actor),
     session: Session = Depends(get_session),
 ) -> ChatSessionResponse:
+    is_cust = actor.account_type == "CUSTOMER"
     chat_session = ChatSession(
-        owner_customer_id=current_customer.id,
-        owner_user_id=None,
+        owner_customer_id=actor.id if is_cust else None,
+        owner_user_id=None if is_cust else actor.id,
         title=payload.title,
     )
     session.add(chat_session)
@@ -79,22 +95,25 @@ def create_chat_session(
 
 @router.get("/sessions", response_model=list[ChatSessionResponse])
 def list_chat_sessions(
-    current_customer: Customer = Depends(get_current_customer),
+    actor: AuthenticatedActor = Depends(_get_booking_chat_actor),
     session: Session = Depends(get_session),
 ) -> list[ChatSessionResponse]:
-    rows = session.scalars(
-        select(ChatSession).where(ChatSession.owner_customer_id == current_customer.id)
-    ).all()
+    col = (
+        ChatSession.owner_customer_id
+        if actor.account_type == "CUSTOMER"
+        else ChatSession.owner_user_id
+    )
+    rows = session.scalars(select(ChatSession).where(col == actor.id)).all()
     return [ChatSessionResponse(id=r.id, title=r.title) for r in rows]
 
 
 @router.get("/sessions/{session_id}/messages", response_model=list[ChatMessageResponse])
 def get_chat_messages(
     session_id: UUID,
-    current_customer: Customer = Depends(get_current_customer),
+    actor: AuthenticatedActor = Depends(_get_booking_chat_actor),
     session: Session = Depends(get_session),
 ) -> list[ChatMessageResponse]:
-    _get_owned_session(session, session_id, current_customer.id)
+    _get_owned_session(session, session_id, actor)
     rows = session.scalars(
         select(ChatMessage)
         .where(ChatMessage.session_id == session_id)
@@ -117,24 +136,40 @@ def get_chat_messages(
 def send_chat_message(
     session_id: UUID,
     payload: SendMessageRequest,
-    current_customer: Customer = Depends(get_current_customer),
+    actor: AuthenticatedActor = Depends(_get_booking_chat_actor),
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> list[ChatMessageResponse]:
-    _get_owned_session(session, session_id, current_customer.id)
+    _get_owned_session(session, session_id, actor)
+    prior_msgs = session.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.session_id == session_id)
+        .order_by(ChatMessage.created_at.asc())
+    ).all()
+    history = [
+        {
+            "role": "assistant" if m.sender_type == "AI" else "user",
+            "content": m.message_text,
+        }
+        for m in prior_msgs
+    ]
     now = datetime.now(UTC).replace(tzinfo=None)
+    is_cust = actor.account_type == "CUSTOMER"
     user_msg = ChatMessage(
         session_id=session_id,
-        sender_type="CUSTOMER",
-        sender_id=current_customer.id,
+        sender_type="CUSTOMER" if is_cust else "STAFF",
+        sender_id=actor.id,
         agent_name=None,
         message_text=payload.message_text,
         created_at=now,
     )
     agent = BookingAgent(session, settings)
     reply_text = agent.respond(
-        customer_id=str(current_customer.id),
+        customer_id=str(actor.id) if is_cust else None,
         message_text=payload.message_text,
+        history=history,
+        is_staff_desk=not is_cust,
+        staff_name=actor.full_name,
     )
     ai_msg = ChatMessage(
         session_id=session_id,

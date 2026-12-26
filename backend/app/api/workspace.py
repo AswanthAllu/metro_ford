@@ -124,6 +124,16 @@ def get_dealer_workspace(
         if sr_ids
         else []
     )
+    parts_reservations = (
+        session.scalars(
+            select(PartsReservation).where(
+                PartsReservation.service_order_id.in_(sr_ids),
+                PartsReservation.status == "RESERVED",
+            )
+        ).all()
+        if sr_ids and actor.account_type != "CUSTOMER"
+        else []
+    )
     suggested_part_ids: set[UUID] = set()
     for proposal in proposals:
         for item in proposal.items or []:
@@ -309,6 +319,8 @@ def get_dealer_workspace(
                     "updated_at": b.booking_date.isoformat(),
                 }
                 for b in bookings
+                if actor.role != "SERVICE_MANAGER"
+                or any(so.booking_id == b.id for so in service_orders)
             ],
             "bookingAllocations": [
                 {
@@ -412,6 +424,18 @@ def get_dealer_workspace(
                     "created_at": m.created_at.isoformat(),
                 }
                 for m in movements
+            ],
+            "partsReservations": []
+            if actor.account_type == "CUSTOMER"
+            else [
+                {
+                    "id": str(r.id),
+                    "service_order_id": str(r.service_order_id),
+                    "part_id": str(r.part_id),
+                    "quantity": r.quantity,
+                    "status": r.status,
+                }
+                for r in parts_reservations
             ],
             "partsRequests": [] if actor.account_type == "CUSTOMER" else [
                 {

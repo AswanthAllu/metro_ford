@@ -23,7 +23,7 @@ export function AssistantView({
   onWorkspaceRefresh,
   onToast,
 }: AssistantViewProps) {
-  const isCustomer = role === 'CUSTOMER';
+  const isBookingAssistant = role === 'CUSTOMER' || role === 'SERVICE_DESK';
 
   // Customer session-based chat state
   const [sessions, setSessions] = useState<ChatSessionDto[]>([]);
@@ -41,14 +41,24 @@ export function AssistantView({
   const [analyzing, setAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<AiRepairAnalysisDto | null>(null);
   const [submittingPlan, setSubmittingPlan] = useState(false);
-  const [repairDays, setRepairDays] = useState<2 | 3>(2);
+  const [repairDays, setRepairDays] = useState<1 | 2 | 3>(1);
+  const [inspCategory, setInspCategory] = useState<string>('brakes');
+  const [inspFindings, setInspFindings] = useState<string>('');
+  const [inspObservations, setInspObservations] = useState<string>('');
+  const [inspDays, setInspDays] = useState<number>(1);
+  const [savingInsp, setSavingInsp] = useState(false);
+  const [smChatMessages, setSmChatMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
+  const [smChatInput, setSmChatInput] = useState('');
+  const [smChatBusy, setSmChatBusy] = useState(false);
 
   const effectiveSrId = activeServiceRecords.some((s) => s.id === selectedSrId)
     ? selectedSrId
     : activeServiceRecords[0]?.id ?? '';
+  const selectedSr = activeServiceRecords.find((s) => s.id === effectiveSrId);
+  const hasInspection = Boolean(selectedSr?.inspection);
 
   const loadCustomerSessions = useCallback(async () => {
-    if (!isCustomer) return;
+    if (!isBookingAssistant) return;
     setLoadingSessions(true);
     setChatError(null);
     const res = await dealerApi.listChatSessions();
@@ -62,18 +72,30 @@ export function AssistantView({
     if (list.length > 0 && !list.some((s) => s.id === activeSessionId)) {
       onSelectSession(list[0].id);
     }
-  }, [isCustomer, activeSessionId, onSelectSession]);
+  }, [isBookingAssistant, activeSessionId, onSelectSession]);
 
   useEffect(() => {
     void loadCustomerSessions();
   }, [loadCustomerSessions]);
+
+  useEffect(() => {
+    if (isBookingAssistant) return;
+    let cancelled = false;
+    void dealerApi.getServiceManagerAiChat().then((res) => {
+      if (cancelled || !res.ok || !res.data?.messages) return;
+      setSmChatMessages(res.data.messages);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isBookingAssistant]);
 
   const effectiveSessionId = sessions.some((s) => s.id === activeSessionId)
     ? activeSessionId
     : sessions[0]?.id ?? '';
 
   useEffect(() => {
-    if (!isCustomer || !effectiveSessionId) {
+    if (!isBookingAssistant || !effectiveSessionId) {
       setMessages([]);
       return;
     }
@@ -91,7 +113,7 @@ export function AssistantView({
     return () => {
       cancelled = true;
     };
-  }, [isCustomer, effectiveSessionId]);
+  }, [isBookingAssistant, effectiveSessionId]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -136,6 +158,9 @@ export function AssistantView({
       return;
     }
     setMessages((prev) => [...prev, ...res.data!]);
+    if (role === 'SERVICE_DESK') {
+      void onWorkspaceRefresh();
+    }
   };
 
   const handleRunRepairAnalysis = async () => {
@@ -149,6 +174,11 @@ export function AssistantView({
       return;
     }
     setAnalysis(res.data);
+    const distinctSkills = new Set(
+      (res.data.proposedRepairActions ?? []).flatMap((a) => a.requiredSkills ?? []),
+    );
+    const nextDays = distinctSkills.size <= 1 ? 1 : distinctSkills.size >= 3 ? 3 : 2;
+    setRepairDays(nextDays);
   };
 
   const handleCreateProposalFromAnalysis = async () => {
@@ -174,7 +204,53 @@ export function AssistantView({
     await onWorkspaceRefresh();
   };
 
-  if (!isCustomer) {
+  const handleSaveInspectionAndAnalyze = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!effectiveSrId || savingInsp || analyzing) return;
+    if (!inspFindings.trim()) {
+      onToast('Please enter physical inspection findings.', 'error');
+      return;
+    }
+    setSavingInsp(true);
+    const inspRes = await dealerApi.recordInspection(effectiveSrId, {
+      physicalFindings: inspFindings.trim(),
+      diagnosticObservations: inspObservations.trim() || selectedSr?.reportedConcern || '',
+      repairCategoryId: inspCategory,
+      estimatedDays: inspDays,
+      recommendedPartIds: [],
+    });
+    setSavingInsp(false);
+    if (!inspRes.ok) {
+      onToast(inspRes.error ?? 'Failed to record inspection.', 'error');
+      return;
+    }
+    onToast('Inspection recorded. Running AI analysis...');
+    await onWorkspaceRefresh();
+    await handleRunRepairAnalysis();
+  };
+
+  const handleSendSmChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = smChatInput.trim();
+    if (!text || smChatBusy) return;
+    const nextHistory = [...smChatMessages, { role: 'user' as const, content: text }];
+    setSmChatMessages(nextHistory);
+    setSmChatInput('');
+    setSmChatBusy(true);
+    const res = await dealerApi.serviceManagerAiChat({
+      service_order_id: effectiveSrId || undefined,
+      messages: nextHistory,
+    });
+    setSmChatBusy(false);
+    if (!res.ok || !res.data) {
+      onToast(res.error ?? 'Service Manager AI chat failed.', 'error');
+      return;
+    }
+    setSmChatMessages((prev) => [...prev, { role: 'assistant', content: res.data!.reply }]);
+    await onWorkspaceRefresh();
+  };
+
+  if (!isBookingAssistant) {
     return (
       <div className="space-y-6">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -215,6 +291,78 @@ export function AssistantView({
             </div>
           </div>
         </div>
+
+        {effectiveSrId && !hasInspection && (
+          <form onSubmit={(e) => void handleSaveInspectionAndAnalyze(e)} className="rounded-xl border border-amber-200 bg-amber-50/40 p-5 shadow-xs space-y-4">
+            <div>
+              <h3 className="font-['Outfit'] text-base font-semibold text-[#0D416B]">
+                Record Inspection Findings (Required Before AI Analysis)
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {selectedSr?.reportedConcern ? `Reported Concern: ${selectedSr.reportedConcern}` : 'Enter technician/manager inspection findings below.'}
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-700">Primary Repair Category</span>
+                <select
+                  value={inspCategory}
+                  onChange={(e) => setInspCategory(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+                >
+                  <option value="brakes">Brakes</option>
+                  <option value="ac_cooling">AC & Cooling</option>
+                  <option value="engine_mechanical">Engine & Mechanical</option>
+                  <option value="electrical">Electrical & HV Battery</option>
+                  <option value="suspension_steering">Suspension & Steering</option>
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-700">Estimated Repair Days</span>
+                <select
+                  value={inspDays}
+                  onChange={(e) => setInspDays(Number(e.target.value))}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+                >
+                  <option value={1}>1 day</option>
+                  <option value={2}>2 days</option>
+                  <option value={3}>3 days</option>
+                </select>
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Physical Findings *</span>
+              <textarea
+                rows={2}
+                required
+                value={inspFindings}
+                onChange={(e) => setInspFindings(e.target.value)}
+                placeholder="e.g., Front brake pads worn below 2mm, rotor scoring observed; AC cooling drops after 15 mins..."
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Diagnostic Observations</span>
+              <textarea
+                rows={2}
+                value={inspObservations}
+                onChange={(e) => setInspObservations(e.target.value)}
+                placeholder="e.g., Pedal vibration on test drive; OBD scan pending..."
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+              />
+            </label>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingInsp || analyzing}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0D416B] px-4 py-2 text-sm font-medium text-white hover:bg-[#007FB2] disabled:opacity-50"
+              >
+                {(savingInsp || analyzing) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />}
+                Save Inspection & Run AI Analysis
+              </button>
+            </div>
+          </form>
+        )}
 
         {analysis ? (
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
@@ -257,7 +405,15 @@ export function AssistantView({
 
             <div className="flex flex-wrap items-end justify-end gap-3">
               <label className="text-sm">Estimated repair duration
-                <select value={repairDays} onChange={(event) => setRepairDays(Number(event.target.value) === 3 ? 3 : 2)} className="ml-2 rounded border border-slate-300 px-2 py-1">
+                <select
+                  value={repairDays}
+                  onChange={(event) => {
+                    const v = Number(event.target.value);
+                    setRepairDays(v === 3 ? 3 : v === 2 ? 2 : 1);
+                  }}
+                  className="ml-2 rounded border border-slate-300 px-2 py-1"
+                >
+                  <option value={1}>1 day</option>
                   <option value={2}>2 days</option>
                   <option value={3}>3 days</option>
                 </select>
@@ -278,6 +434,67 @@ export function AssistantView({
             Select an active service order with a recorded inspection and click <strong>Run AI Repair Analysis</strong>.
           </div>
         )}
+
+        {/* Interactive Service Manager AI Chat */}
+        <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+          <div className="border-b border-slate-100 bg-slate-50 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-['Outfit'] text-sm font-semibold text-[#0D416B]">
+                Workshop Advisor AI Chat (Diagnostics, Work Distribution & Parts Reservation)
+              </h3>
+              <p className="text-xs text-slate-500">
+                Ask about further inspections, feed new diagnostic results, balance technicians across checked-in vehicles, or reserve/release spare parts.
+              </p>
+            </div>
+          </div>
+          <div className="max-h-80 overflow-y-auto p-4 space-y-3 bg-white">
+            {smChatMessages.length === 0 ? (
+              <div className="text-xs text-slate-500 py-4 text-center">
+                Try: <em>&ldquo;What further checks are needed on {selectedSr ? (db.vehicles.find((v) => v.id === selectedSr.vehicleId)?.registrationNumber ?? 'this vehicle') : 'checked-in vehicles'}? Suggest repair duration, technician allocation across all checked-in vehicles, and reserve required parts.&rdquo;</em>
+              </div>
+            ) : (
+              smChatMessages.map((m, idx) => (
+                <div
+                  key={idx}
+                  className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[85%] rounded-xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
+                      m.role === 'user'
+                        ? 'bg-[#0D416B] text-white'
+                        : 'bg-slate-100 text-slate-800 border border-slate-200'
+                    }`}
+                  >
+                    {m.content}
+                  </div>
+                </div>
+              ))
+            )}
+            {smChatBusy && (
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#007FB2]" />
+                Analyzing workshop schedule, technician workload & stock…
+              </div>
+            )}
+          </div>
+          <form onSubmit={(e) => void handleSendSmChat(e)} className="border-t border-slate-200 p-3 flex gap-2 bg-slate-50">
+            <input
+              type="text"
+              value={smChatInput}
+              onChange={(e) => setSmChatInput(e.target.value)}
+              placeholder="Feed diagnostic results, ask for work distribution, or reserve/release parts..."
+              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+            />
+            <button
+              type="submit"
+              disabled={smChatBusy || !smChatInput.trim()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#007FB2] px-4 py-2 text-sm font-medium text-white hover:bg-[#0D416B] disabled:opacity-50"
+            >
+              <Send className="h-4 w-4" />
+              Send
+            </button>
+          </form>
+        </div>
       </div>
     );
   }
