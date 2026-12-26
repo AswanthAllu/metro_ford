@@ -97,10 +97,10 @@ resource "google_cloud_run_v2_service" "metro_ford_backend" {
     }
 
     dynamic "vpc_access" {
-      for_each = var.vpc_network != "" && var.vpc_subnet != "" ? [1] : []
+      for_each = var.vpc_subnet != "" ? [1] : []
       content {
         network_interfaces {
-          network    = var.vpc_network
+          network    = var.vpc_network != "" && var.vpc_network != "default" ? var.vpc_network : null
           subnetwork = var.vpc_subnet
         }
         egress = "PRIVATE_RANGES_ONLY"
