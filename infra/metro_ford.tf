@@ -23,6 +23,7 @@ resource "google_artifact_registry_repository" "metro_ford" {
 }
 
 resource "google_cloud_run_v2_service" "metro_ford_backend" {
+  count               = var.enable_cloud_run ? 1 : 0
   name                = var.backend_service_name
   location            = var.region
   deletion_protection = false
@@ -101,13 +102,15 @@ resource "google_cloud_run_v2_service" "metro_ford_backend" {
 }
 
 resource "google_cloud_run_v2_service_iam_member" "metro_ford_backend_invoker" {
-  location = google_cloud_run_v2_service.metro_ford_backend.location
-  name     = google_cloud_run_v2_service.metro_ford_backend.name
+  count    = var.enable_cloud_run ? 1 : 0
+  location = google_cloud_run_v2_service.metro_ford_backend[0].location
+  name     = google_cloud_run_v2_service.metro_ford_backend[0].name
   role     = "roles/run.invoker"
   member   = "allUsers"
 }
 
 resource "google_cloud_run_v2_service" "metro_ford_frontend" {
+  count               = var.enable_cloud_run ? 1 : 0
   name                = var.frontend_service_name
   location            = var.region
   deletion_protection = false
@@ -124,15 +127,16 @@ resource "google_cloud_run_v2_service" "metro_ford_frontend" {
 
       env {
         name  = "BACKEND_URL"
-        value = google_cloud_run_v2_service.metro_ford_backend.uri
+        value = google_cloud_run_v2_service.metro_ford_backend[0].uri
       }
     }
   }
 }
 
 resource "google_cloud_run_v2_service_iam_member" "metro_ford_frontend_invoker" {
-  location = google_cloud_run_v2_service.metro_ford_frontend.location
-  name     = google_cloud_run_v2_service.metro_ford_frontend.name
+  count    = var.enable_cloud_run ? 1 : 0
+  location = google_cloud_run_v2_service.metro_ford_frontend[0].location
+  name     = google_cloud_run_v2_service.metro_ford_frontend[0].name
   role     = "roles/run.invoker"
   member   = "allUsers"
 }

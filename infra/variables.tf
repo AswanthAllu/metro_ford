@@ -74,3 +74,9 @@ variable "cors_origins" {
   default     = "*"
   description = "Allowed CORS origins for the Metro Ford backend."
 }
+
+variable "enable_cloud_run" {
+  type        = bool
+  default     = false
+  description = "Set true via TF_VAR_enable_cloud_run after the first build pushes backend and frontend images to Artifact Registry."
+}

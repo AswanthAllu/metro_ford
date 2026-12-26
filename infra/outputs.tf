@@ -4,11 +4,11 @@ output "metro_ford_artifact_repo" {
 }
 
 output "metro_ford_backend_url" {
-  value       = google_cloud_run_v2_service.metro_ford_backend.uri
+  value       = var.enable_cloud_run ? google_cloud_run_v2_service.metro_ford_backend[0].uri : null
   description = "Cloud Run URL for Metro Ford backend API."
 }
 
 output "metro_ford_frontend_url" {
-  value       = google_cloud_run_v2_service.metro_ford_frontend.uri
+  value       = var.enable_cloud_run ? google_cloud_run_v2_service.metro_ford_frontend[0].uri : null
   description = "Cloud Run URL for Metro Ford frontend portal."
 }
